@@ -9,8 +9,9 @@ export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,next
  const [q,Q]=useState(initial||''),[busy,B]=useState(false),[err,ErrorText]=useState(''),[personal,Personal]=useState(true),[follow,Follow]=useState(false)
  const history=rows.filter(x=>x.kind==='chat')
  const ctx=title+' · '+places[p.place]+' · '+p.time+' мин · '+p.gear.map(i=>gear[i]).join(', ')+'. '+(p.pain.length?'Дискомфорт '+p.pain.map(i=>areas[i]).join(', ')+'. ':'')+(p.stop?'Тренировку отменить.':!p.jumpReady?'Без прыжков.':'Только низкие прыжки при отсутствии симптомов.')
+ const travelContext=p.travel?' Режим поездки: доступен только подтверждённый инвентарь; прыжки исключены.':''
  const weekContext=review&&/недел|план/.test(q.toLowerCase())?' Предварительный недельный обзор: '+review.notes.join(' ')+' Ритм: '+review.slots.map(s=>s.date+' '+s.label).join('; ')+'. Подтверждённые календарные намерения (не назначение нагрузки): '+[currentPlan,nextPlan].filter(Boolean).map(p=>p.days.join(', ')).join('; '):''
- const refs=evidence(personal?rows:[],q,d,personal?ctx+weekContext:'')
+ const refs=evidence(personal?rows:[],q,d,personal?ctx+travelContext+weekContext:'')
  const previous=follow&&personal&&history.length?(history[0].question+' / '+history[0].answer).slice(0,900):''
  async function ask(){
  if(!q.trim()||busy)return

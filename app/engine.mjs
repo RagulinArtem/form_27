@@ -82,7 +82,7 @@ export function options(group,p){
  if(p.stop||group==='test')return []
  if(p.easy||p.pain.length||p.recent)arr=arr.filter(x=>['easy','mob'].includes(x.group)||x.id===20||x.id===45)
  arr=arr.filter(x=>![22,24,37].includes(x.id))
- if(group==='jump')arr=arr.filter(x=>p.jumpReady&&(x.id!==1||p.approach))
+ if(group==='jump')arr=arr.filter(x=>!p.travel&&p.jumpReady&&(x.id!==1||p.approach))
  if(!p.clear)arr=arr.filter(x=>!x.risk.includes('3'))
  if(!p.trained)arr=arr.filter(x=>![3,4,5,6,8].includes(x.id))
  return arr
