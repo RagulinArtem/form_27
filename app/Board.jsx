@@ -130,7 +130,7 @@ export default function Board({uid}){
  const dashboardSkills=[0,1,2]
  const weekWeight=n=>stats.filter(x=>x.kind==='measure'&&x.weight>0&&x.date<=shift(d,-7*n)&&x.date>=shift(d,-7*n-6)).reduce((a,x)=>({...a,[x.date]:x.weight}),{})
  const ww=[0,1].map(n=>Object.values(weekWeight(n))).map(a=>a.length>=3?a.reduce((s,x)=>s+x,0)/a.length:null)
- const grouped=rows.filter(x=>!['settings','chat','steps','knee','week-plan'].includes(x.kind)&&(filter==='Все'||x.kind===filter||x.sport===filter))
+ const grouped=rows.filter(x=>!['settings','chat','steps','knee','week-plan','coach-memory'].includes(x.kind)&&(filter==='Все'||x.kind===filter||x.sport===filter))
  const logRow=x=>{let a=x.kind==='activity',b=x.kind==='skill',m=x.kind==='meal'
  return <button type="button" key={x.id} className="log" onClick={()=>open('detail',x)}>{img(x)?<img src={img(x)} alt=""/>:<span className="sq">{a?<Activity/>:b?<Target/>:m?<Utensils/>:<Scale/>}</span>}<div><strong>{a?x.title||x.sport:b?skills[x.skill][0]:m?x.name:'Замеры и фото'}</strong><small>{dt(x.date,{year:'numeric'})} · {a?!x.min?'Длительность не указана':x.min+' мин · '+(x.rpe?'RPE '+x.rpe:'RPE не указан')+(x.km?' · '+x.km+' км':''):b?(x.value?x.value+' '+skills[x.skill][1]+' · ':'')+x.stage+'/5':m?x.kcal+' ккал':x.weight?x.weight+' кг':x.waist?x.waist+' см':'Замер'}</small></div><ChevronRight size={17}/></button>}
  const addButtons=<div className="actions"><Btn icon={Plus} cl="primary" onClick={()=>add('activity')}>Активность</Btn><Btn icon={Camera} onClick={()=>add('measure')}>Замеры</Btn></div>
