@@ -11,3 +11,17 @@ pre{overflow:auto;background:#eef2fd;padding:12px;border-radius:10px;font-size:1
 label.check{display:flex;align-items:center;gap:12px;margin:15px 0;font-size:15px;color:var(--ink)}label.check input[type=checkbox]{width:20px;height:20px;flex-shrink:0;margin:0;accent-color:var(--blue)}.controls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:8px 0}.controls button{padding:10px;min-width:40px}.demo canvas{touch-action:pan-y;cursor:grab}.demo input[type=range]{padding:0;accent-color:var(--blue);width:100%;max-width:320px}.demo .chips{justify-content:center}.coachGoal{background:#183af1;color:white}.coachGoal p{color:white}.refs>div{background:#f4f6fb;border-radius:12px;padding:12px;margin:10px 0;font-size:14px}.refs,.answer,.coach h4{overflow-wrap:anywhere}.answer{white-space:pre-wrap;line-height:1.55}.coach textarea{margin-top:14px;min-height:110px}.fine{font-size:13px}.warn{color:#973811}details{margin-top:16px}summary{cursor:pointer;color:var(--blue);font-weight:600}.split>*{min-width:0}
 @media(min-width:881px) and (max-width:1130px){nav button{padding:10px 6px;font-size:13px;gap:4px}header .wrap{width:98%}}
 @media(max-width:880px){nav{grid-template-columns:repeat(6,1fr)}nav button{font-size:clamp(9px,2.7vw,12px);min-width:0}.hero .white{padding:12px;font-size:14px}}
+
+.mealEditor{border:0;padding:0;margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.mealEditor .photo{margin:0;flex-wrap:wrap}
+.finder{border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0;background:#f8f9ff}
+.finder summary{cursor:pointer;display:flex;align-items:center;font-weight:650;gap:9px;color:var(--blue)}
+.finder summary:after{content:'+';margin-left:auto}
+.finder[open]>summary:after{content:'−'}
+.finder input,.finder select,.finder small,.ingredient small{display:block;margin:6px 0}
+.finder .results{max-height:min(37vh,345px);overflow:auto;overscroll-behavior:contain}
+.finder .line{width:100%;margin:0;padding:11px 6px;text-align:left;background:none}
+.finder .line:hover{background:#edf1ff}
+.ingredient{display:grid;grid-template-columns:minmax(0,1fr) 78px 40px;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere;font-size:14px}
+.ingredient input,.ingredient button{padding:10px 6px}
+.ingredient button{margin-top:18px}

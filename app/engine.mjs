@@ -1,5 +1,6 @@
+import {extras,routines,required} from './training.mjs'
 export const places=['Зал','Дом','Турники','Площадка']
-export const gear=['Турник','Гантели','Скамья и штанга','Стена и мат','Кольцо','Резинка','Брусья','Нижний блок','Устойчивый стул']
+export const gear=['Турник','Гантели','Скамья и штанга','Стена и мат','Кольцо','Резинка','Брусья','Нижний блок','Устойчивый стул','Баскетбольный мяч']
 export const kits=[[0,1,2,5,6,7],[],[0,6],[4]]
 export const sports=['Калистеника','Силовая','Бег','Баскетбол','Бокс','Акробатика','Плавание','Велосипед','Ходьба','Восстановление','Другое']
 export const skills=[
@@ -12,7 +13,7 @@ export const skills=[
  ['Уголок L-sit','с','С прямыми руками',['Упор 15 с','Группировка 10 с','Одна нога прямая','Уголок 5 с','Уголок 15 с'],'Осваивай устойчивый упор без боли, разгружая ноги на полу. Если запястья беспокоят, пропусти упор.']
 ]
 export const defaults=[0,0,0,0,0,0,0]
-export const sessions=['Данк и сила ног','Плечи и корпус','Выход на две и корпус','Флажок и баланс','Лёгкая тренировка']
+export const sessions=['Данк и сила ног','Плечи и корпус','Выход на две и корпус','Флажок и баланс','Лёгкая тренировка',...routines.map(r=>r.name)]
 export const areas=['Кисти','Локти','Плечи','Колени','Ахиллы','Спина']
 const db=[
 ['jump','Прыжок с места','2 × 1',-1,'345','Низкий прыжок с небольшим усилием. Отдельные прыжки, тихая посадка, замри на 2 с. Отдых 90 с.','jump'],
@@ -54,16 +55,17 @@ const db=[
 ['legs','Неглубокий присед','1 × 6–8',-1,'345','Без веса, рядом с опорой. Только комфортная глубина. Колени по линии стоп.','air'],
 ['test','Взрывные отжимания','пауза',-1,'0125','Не выполнять при дискомфорте кистей.'],
 ['test','Наклонный жим гантелей','2 × 6–8',1,'0125','Спина на скамье, кисти над локтями.'],
-['test','Сгибание рук с гантелями','2 × 8–10',1,'01','Локти близко к корпусу. Без раскачки.','curl'],
+['arms','Сгибание рук с гантелями','2 × 8–10',1,'0125','Локти близко к корпусу. Без раскачки.','curl'],
 ['test','Сведение рук в тренажёре','2 × 8–10',-1,'012','Не уводи руки глубоко назад.'],
-['test','Молотковые сгибания','2 × 8–10',1,'01','Кисти нейтрально.'],
+['arms','Молотковые сгибания','2 × 8–10',1,'0125','Кисти нейтрально.'],
 ['test','Удержание ног в висе','2 × 10 с',0,'0125','Прямые ноги, без маха.'],
 ['test','L-sit на брусьях','2 × 10 с',6,'0125','Опора только при полном комфорте кистей.'],
-['core','Hollow body','2 × 20–30 с',-1,'5','Поясница касается пола. Согни колени для облегчения. Не задерживай дыхание.']
+['core','Hollow body','2 × 20–30 с',-1,'5','Поясница касается пола. Согни колени для облегчения. Не задерживай дыхание.'],
+...extras
 ]
 for(const [i,id] of Object.entries({5:'air',7:'bridge',11:'floor',13:'floor'}))db[i][6]=id
 export const moves=db.map(([group,name,dose,gear,risk,cue,pose],id)=>({id,group,name,dose,gear,risk,cue,pose}))
-export const patterns=[['jump','legs','pull','hinge','push','calf','core'],['hand','push','legs','pull','shoulder','core'],['bar','legs','push','hinge','core','shoulder'],['core','support','legs','pull','push','calf'],['easy','core','shoulder']]
+export const patterns=[['jump','legs','pull','hinge','push','calf','core'],['hand','push','legs','pull','shoulder','core'],['bar','legs','push','hinge','core','shoulder'],['core','support','legs','pull','push','calf'],['easy','mob','core'],...routines.map(r=>r.groups)]
 export function kneeState(rows,d){
  const recent=rows.filter(x=>!x.deleted&&x.date<=d)
  const check=recent.find(x=>x.kind==='knee'&&x.date===d)
@@ -77,43 +79,36 @@ export function kneeState(rows,d){
 }
 export function options(group,p){
  let arr=moves.filter(x=>x.group===group&&(x.gear<0||p.gear.includes(x.gear))&&!p.pain.some(k=>x.risk.includes(String(k)))&&(x.name!=='Стойка у стены'||p.wall)&&(x.name!=='Касание с разбега'||p.jumpReady))
- if(p.stop)return []
+ if(p.stop||group==='test')return []
+ if(p.easy||p.pain.length||p.recent)arr=arr.filter(x=>['easy','mob'].includes(x.group)||x.id===20||x.id===45)
  arr=arr.filter(x=>![22,24,37].includes(x.id))
  if(group==='jump')arr=arr.filter(x=>p.jumpReady&&(x.id!==1||p.approach))
  if(!p.clear)arr=arr.filter(x=>!x.risk.includes('3'))
  if(!p.trained)arr=arr.filter(x=>![3,4,5,6,8].includes(x.id))
- if(p.easy||p.pain.length||p.recent)arr=arr.filter(x=>!['hand','bar','support','jump'].includes(x.group))
  return arr
 }
 export function plan(p){
- let groups=patterns[p.easy?4:p.focus]
- if(!p.easy&&p.focus===0&&!p.clear)groups=['pull','push','core','shoulder']
+ const limited=p.easy||p.pain.length||p.recent
+ const focus=limited?4:required[p.focus]!=null&&!p.gear.includes(required[p.focus])?12:p.focus
+ let groups=patterns[focus]||patterns[4]
+ if(!limited&&p.focus===0&&!p.clear)groups=['pull','push','core','shoulder']
  return groups.map(g=>{
  let a=options(g,p)
  if(!a.length)return null
  let best=a.filter(x=>x.gear>=0)
  if(g==='push'||g==='legs'||g==='hinge'||g==='hand'||g==='shoulder'||g==='support')best=a
+ if(focus===12)best=a.filter(x=>x.gear<0)
+ if(focus===11&&g==='bar')best=a.filter(x=>x.gear===0)
+ if(focus===17&&g==='support')best=a.filter(x=>x.gear===6)
  if(g==='jump'&&p.gear.includes(4)&&p.approach)best=a.filter(x=>x.gear===4)
  if(g==='core'&&p.focus===3)best=a.filter(x=>x.name==='Боковая планка')
  if(!best.length)best=a
- if(p.variant&&a.length>1&&best.length===1)best=a
+ if(focus!==12&&focus!==17&&focus!==11&&p.variant&&a.length>1&&best.length===1)best=a
  const pick=best[(p.variant||0)%best.length]
  return pick.id
  }).filter(x=>x!==null).slice(0,p.time<=20?3:p.time<=40?5:7)
 }
-export const foods=[
-['банан',89,1,0.3,23,120],['яблок',52,0.3,0.2,14,160],['яй',145,13,10,1,52],['овсян',370,13,7,62,60],['молок',52,3,2.5,5,250],['творог',121,17,5,2,150],['скир',65,10,0.3,5,200],['греч',110,4,1,21,200],['рис',130,2.7,0.3,28,200],['кур',165,31,3.6,0,130],['индей',150,29,3,0,140],['лосос',208,20,13,0,150],['орех',615,20,55,17,25],['масл',900,0,100,0,10],['паст',158,6,1,31,200],['хлеб',250,8,3,48,40],['карто',82,2,0,18,200],['йогурт',73,8,2,6,150],['огур',15,1,0,3,120],['помид',18,1,0,4,100],['протеин',390,75,6,9,30],['говядин',230,26,14,0,150],['тун',115,25,1,0,120],['сыр',350,25,27,1,30],['кефир',53,3,2.5,4,250],['печень',450,6,17,65,30]]
-export function estimate(s){
- let sum=[0,0,0,0],list=[],missing=[]
- for(let part of s.toLowerCase().replace(/(\d),(\d)/g,'$1.$2').split(/[,;+\n]| и /).map(x=>x.trim()).filter(Boolean)){
- const found=foods.find(x=>part.split(/\s+/).some(z=>z.startsWith(x[0])))
- if(!found){missing.push(part);continue}
- const m=part.match(/(\d+(?:\.\d+)?)\s*(кг|г|мл|шт|л)?/),n=m?+m[1]:1,u=m?.[2]
- let g=!m?found[5]:u==='кг'||u==='л'?n*1000:u==='шт'||(!u&&n<10)?n*found[5]:n
- list.push(part+' ≈ '+Math.round(g)+' г');sum=sum.map((v,i)=>v+g*found[i+1]/100)
- }
- return {kcal:Math.round(sum[0]),p:Math.round(sum[1]),f:Math.round(sum[2]),c:Math.round(sum[3]),note:list.join(' · ')+(missing.length?' Не учтено: '+missing.join(', '):'')}
-}
+export {estimate,foods} from './nutrition.mjs'
 export function readActivities(text){
  const rows=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/)
  const sep=rows[0].includes(';')?';':','
