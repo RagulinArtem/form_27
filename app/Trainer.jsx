@@ -5,11 +5,12 @@ import {evidence} from './retrieval.mjs'
 import {send} from './storage'
 import {moves,places,gear,areas} from './engine.mjs'
 import {draw,cams} from './pose'
-export function Trainer({d,p,rows,ai,title,write,initial}){
+export function Trainer({d,p,rows,ai,title,write,initial,review}){
  const [q,Q]=useState(initial||''),[busy,B]=useState(false),[err,ErrorText]=useState(''),[personal,Personal]=useState(true),[follow,Follow]=useState(false)
  const history=rows.filter(x=>x.kind==='chat')
  const ctx=title+' · '+places[p.place]+' · '+p.time+' мин · '+p.gear.map(i=>gear[i]).join(', ')+'. '+(p.pain.length?'Дискомфорт '+p.pain.map(i=>areas[i]).join(', ')+'. ':'')+(p.stop?'Тренировку отменить.':!p.jumpReady?'Без прыжков.':'Только низкие прыжки при отсутствии симптомов.')
- const refs=evidence(personal?rows:[],q,d,personal?ctx:'')
+ const weekContext=review&&/недел|план/.test(q.toLowerCase())?' Предварительный недельный обзор: '+review.notes.join(' ')+' Ритм: '+review.slots.map(s=>s.date+' '+s.label).join('; '):''
+ const refs=evidence(personal?rows:[],q,d,personal?ctx+weekContext:'')
  const previous=follow&&personal&&history.length?(history[0].question+' / '+history[0].answer).slice(0,900):''
  async function ask(){
  if(!q.trim()||busy)return
