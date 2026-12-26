@@ -1,6 +1,7 @@
 import {mealPrompt,parseMeal} from './meal-ai.mjs'
 import {env} from 'cloudflare:workers'
 import {prompt} from './retrieval.mjs'
+import {providerMetadata} from './ai-usage.mjs'
 export const model='openai/gpt-5.4'
 export const enabled=()=>!!(env as any).OPENROUTER_API_KEY
 export async function answer(o:any){
@@ -15,7 +16,9 @@ export async function answer(o:any){
  if(!r.ok)return {error:({401:'Проверь ключ OpenRouter.',402:'Нет баланса OpenRouter.',429:'Лимит запросов.'} as any)[r.status]||'Нет ответа провайдера. Попробуй позже.'}
  const data:any=await r.json(),result=data.choices?.[0]?.message?.content
  if(!result||typeof result!=='string')throw Error()
- if(!food)return {answer:result.slice(0,5000),model}
- return parseMeal(JSON.parse(result))
+ const metadata=providerMetadata(data,model)
+ if(!food)return {answer:result.slice(0,5000),...metadata}
+ const meal=parseMeal(JSON.parse(result))
+ return {...meal,...metadata,estimate_source:'ai'}
  }catch{return {error:'Нет ответа от модели. Проверь сеть и попробуй позже.'}}
 }

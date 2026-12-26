@@ -3,6 +3,7 @@ import {useState} from 'react'
 import {Plus,Trash2,Sparkles,Calculator,BookOpen} from 'lucide-react'
 import {foods,searchFoods,portion,estimate,totals} from './nutrition.mjs'
 import {send,photoData} from './storage'
+import {modelLabel} from './ai-usage.mjs'
 const groups=[...new Set(foods.map(x=>x.group))]
 const label=items=>items.map(x=>x.name).join(', ').slice(0,120)
 function listSource(x){
@@ -19,7 +20,7 @@ export function MealEditor({v,V,ai,toast,working,W,photo,dateInput,field,units})
   const result=estimate(v.text||v.name||'')
   if(!result.items.length)return E('Не нашёл продукты. Попробуй поиск по базе или добавь КБЖУ вручную.')
   E('')
-  V({...v,...result,changed:false,manual:false,name:v.name&&v.name!==label(items)?v.name:label(result.items)})
+  V({...v,...result,model:undefined,requested_model:undefined,actual_model_reported:undefined,usage:undefined,estimate_source:'local',changed:false,manual:false,name:v.name&&v.name!==label(items)?v.name:label(result.items)})
  }
  async function analyze(){
   if(!navigator.onLine)return E('Для ИИ нужна сеть. Справочник работает офлайн.')
@@ -44,7 +45,7 @@ export function MealEditor({v,V,ai,toast,working,W,photo,dateInput,field,units})
   <label>Что на тарелке?<textarea maxLength={700} value={v.text||''} onChange={e=>V({...v,text:e.target.value,changed:v.kcal!=null})} placeholder="2 яйца, рис 150 г, куриная грудка 120 г"/></label>
   <div className="actions flex">{photo}<button type="button" onClick={local}><Calculator size={17}/>Разобрать текст</button></div>
   {ai?<button type="button" className="primary" onClick={analyze} disabled={!hasPhoto&&!v.text&&!v.name}><Sparkles size={17}/>{busy?'Разбираю порцию…':hasPhoto?'Распознать фото':'Оценить описание с ИИ'}</button>:<small>Распознавание фото требует подключения ИИ и сети.</small>}
-  <small>Фото и текст можно уточнить перед расчётом. Повторный расчёт заменяет список. Проверь заправку и вес до сохранения.</small>
+  <small>Фото и текст можно уточнить перед расчётом. Повторный расчёт заменяет список. Проверь заправку и вес до сохранения.</small>{(v.model||v.requested_model||v.usage)&&<small>Модель оценки: {modelLabel(v)}{typeof v.usage?.total_tokens==='number'?' · '+v.usage.total_tokens+' токенов':''}{typeof v.usage?.cost==='number'?' · '+v.usage.cost.toFixed(5)+' USD':''}</small>}
   {error&&<p role="alert" className="hint">{error}</p>}
   <details className="finder">
    <summary><BookOpen size={17}/>Добавить из базы · {foods.length}</summary>
