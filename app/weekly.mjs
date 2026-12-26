@@ -44,7 +44,16 @@ export function weeklyReview(rows, date, target=3) {
  if(skillChanges.length)notes.push('Подтверждён рост ступени навыков: '+skillChanges.length+'.');
  const nextMonday=shift(date,7-((new Date(date+'T00:00:00Z').getUTCDay()+6)%7));
  const count=Math.max(1,Math.min(3,Number.isInteger(target)?target:3));
+ if(target>3)notes.push('Предварительный ритм охватывает до трёх основных сессий; другие активности учитываются отдельно.');
+ const priorWeeks=past.filter(x=>x.kind==='activity'&&x.date>=shift(date,-27));
+ const byWeekday=new Map();
+ for(const x of priorWeeks){const weekday=(new Date(x.date+'T00:00:00Z').getUTCDay()+6)%7;const days=byWeekday.get(weekday)||new Set();days.add(x.date);byWeekday.set(weekday,days);}
+ const familiar=[...byWeekday.entries()].filter(([,dates])=>dates.size>=2).sort((a,b)=>b[1].size-a[1].size||a[0]-b[0]).map(([weekday])=>weekday);
+ const chosen=[];
+ if(familiar.length>=count&&priorWeeks.length>=4){for(const weekday of familiar){if(chosen.every(day=>Math.abs(day-weekday)>1&&Math.abs(day-weekday)<6))chosen.push(weekday);if(chosen.length===count)break;}}
+ const adapted=chosen.length===count;
+ if(adapted)notes.push('Предварительные дни выбраны по повторяющемуся ритму занятий за 28 дней, не по предполагаемой доступности.');
  const days=[{offset:2,label:'Силовая база'},{offset:5,label:'Плечи или турник'},{offset:6,label:'Лёгкая практика'}].slice(0,count);
- const slots=days.map(x=>({date:shift(nextMonday,x.offset),label:caution?'Проверить восстановление · при необходимости отдых':x.label}));
+ const slots=days.map((x,i)=>({date:shift(nextMonday,adapted?chosen.slice().sort((a,b)=>a-b)[i]:x.offset),label:caution?'Проверить восстановление · при необходимости отдых':x.label}));
  return {from:shift(date,-6),to:date,activities:activities.length,previousActivities:previousActivities.length,sleep,weight,previousWeight,skillChanges,caution,notes,slots,knownRpe:activities.filter(x=>finite(x.rpe,1,10)).length};
 }

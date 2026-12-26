@@ -15,7 +15,10 @@ export async function answer(o:any){
  if(!r.ok)return {error:({401:'Проверь ключ OpenRouter.',402:'Нет баланса OpenRouter.',429:'Лимит запросов.'} as any)[r.status]||'Нет ответа провайдера. Попробуй позже.'}
  const data:any=await r.json(),result=data.choices?.[0]?.message?.content
  if(!result||typeof result!=='string')throw Error()
- if(!food)return {answer:result.slice(0,5000),model}
- return parseMeal(JSON.parse(result))
+ const actualModel=typeof data.model==='string'?data.model.slice(0,120):model
+ const usage=data.usage&&typeof data.usage==='object'?Object.fromEntries(['prompt_tokens','completion_tokens','total_tokens','cost'].filter(k=>typeof data.usage[k]==='number'&&Number.isFinite(data.usage[k])&&data.usage[k]>=0).map(k=>[k,data.usage[k]])):undefined
+ if(!food)return {answer:result.slice(0,5000),model:actualModel,usage}
+ const meal=parseMeal(JSON.parse(result))
+ return {...meal,model:actualModel,usage}
  }catch{return {error:'Нет ответа от модели. Проверь сеть и попробуй позже.'}}
 }

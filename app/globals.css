@@ -25,3 +25,5 @@ label.check{display:flex;align-items:center;gap:12px;margin:15px 0;font-size:15p
 .ingredient{display:grid;grid-template-columns:minmax(0,1fr) 78px 40px;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere;font-size:14px}
 .ingredient input,.ingredient button{padding:10px 6px}
 .ingredient button{margin-top:18px}
+
+.daily-story{background:#102bd8;color:white;border:0}.daily-story h3,.daily-story p,.daily-story small,.daily-story a,.daily-story .eyebrow{color:white}.daily-story .eyebrow{opacity:.82}.daily-story .story-stat{font-size:clamp(34px,6vw,48px);font-weight:700;letter-spacing:-.04em;line-height:1.12;margin:12px 0}.daily-story a{text-decoration:underline;text-underline-offset:3px}.daily-story a:focus-visible{outline:2px solid white;outline-offset:3px}
