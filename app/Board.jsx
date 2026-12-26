@@ -13,6 +13,8 @@ import {Steps} from './Steps'
 import {weeklyReview} from './weekly.mjs'
 import WeekPlan from './WeekPlan'
 import ProgressReport from './ProgressReport'
+import ExerciseTrends from './ExerciseTrends'
+import {moveFeedback} from './exercise-trends.mjs'
 import BodyMap from './BodyMap'
 import AthleteGallery from './AthleteGallery'
 import {AthleteArt} from './AthleteArt'
@@ -169,7 +171,7 @@ export default function Board({uid}){
  <Btn onClick={repeat} icon={Dumbbell}>Контрольная тренировка</Btn> <Btn icon={Sparkles} cl="text" onClick={()=>ask('Сравни мои новые подходы с Benchmark #001. Что менять дальше?')}>Сравнить с тренером</Btn></section>}
  <section><h3>Что меняется</h3><p>{ww[0]&&ww[1]?'По утренним замерам средний вес за 7 дней '+ww[0].toFixed(2)+' кг, за предыдущие 7 дней '+ww[1].toFixed(2)+' кг. Разница '+(ww[0]-ww[1]).toFixed(2)+' кг. Для решения о питании проверь ещё одну неделю и динамику талии.':'Добавь утренние замеры веса минимум за три разных дня в каждой из двух последних недель, чтобы сравнить средние.'}</p><p>{active.filter(past(7)).some(x=>x.aches?.length)?'За неделю отмечен дискомфорт. Отложи повышение нагрузки, проверь самочувствие утром и перед началом занятия.':'После занятий отмечай дискомфорт. Если он возвращается, обсуди это со спортивным врачом.'}</p>{skills.map((sk,i)=>{const a=logs.filter(x=>x.skill===i&&x.value>0&&past(period)(x));return a.length?<div key={i} className="line">{sk[0]} · лучший результат<b>{Math.max(...a.map(x=>x.value))} {sk[1]}</b></div>:null})}</section>
  <section><h3>За выбранный период</h3>{Array.from(new Set(range.map(x=>x.sport))).map(k=><div className="line" key={k}>{k}<b>{sum(range.filter(x=>x.sport===k),'min')} мин</b></div>)}{!range.length&&<p>Нагрузка появится после первой записи. Учитываются все виды активности.</p>}<strong>Внешний вес × повторы · {Math.round(range.reduce((n,x)=>n+volume(x),0))} кг</strong><p>Только отмеченные подходы с весом. Для парных гантелей записывай суммарный вес, для работы одной рукой или ногой — суммарные повторы.</p></section>
- <ProgressReport rows={rows} today={d} onOpen={row=>open('detail',row)}/><BodyMap rows={rows} today={d} onOpen={row=>open('detail',row)}/><section><h3>Фотодневник</h3><p>Снимай при одинаковом освещении и с одного расстояния. Фото доступно в личном журнале.</p><div className="photos">{photos.map(x=><button key={x.id} onClick={()=>open('detail',x)}><img src={img(x)} alt="Форма"/>{dt(x.date)}</button>)}</div></section></>}
+ <ProgressReport rows={rows} today={d} onOpen={row=>open('detail',row)}/><ExerciseTrends rows={rows} today={d} onOpen={row=>open('detail',row)}/><BodyMap rows={rows} today={d} onOpen={row=>open('detail',row)}/><section><h3>Фотодневник</h3><p>Снимай при одинаковом освещении и с одного расстояния. Фото доступно в личном журнале.</p><div className="photos">{photos.map(x=><button key={x.id} onClick={()=>open('detail',x)}><img src={img(x)} alt="Форма"/>{dt(x.date)}</button>)}</div></section></>}
  {tab===5&&<Trainer d={d} rows={rows} review={review} currentPlan={currentPlan} nextPlan={nextPlan} p={{...p,time:minutes}} ai={ai} title={title} write={store} initial={question}/>}
  <footer>ФОРМА 27 <span>{status} · {offline?'Офлайн включён':'Онлайн-режим'}</span><Btn cl="text" onClick={()=>open('settings',cfg)}>Настройки</Btn></footer></main>
  <dialog ref={dlg} onCancel={e=>working?e.preventDefault():close()} onClick={e=>{if(!working&&e.target===dlg.current)close()}}>{modal&&<form onSubmit={submit}><div className="row modalhead"><h3>{mTitle[modal]}</h3><Btn icon={X} aria-label="Закрыть" disabled={working} cl="plain" onClick={close}/></div>
@@ -192,11 +194,11 @@ export default function Board({uid}){
  <div className="actions flex"><Btn icon={RefreshCw} onClick={()=>{A({...v,variant:(v.variant||0)+1});close();go(0)}}>Другой вариант</Btn><Btn cl="primary" onClick={()=>{A({...v,variant:0});close();go(0)}}>Применить</Btn></div></>}
  {modal==='work'&&<><p>{places[v.config.place]} · {v.min} мин · Черновик на устройстве</p><p>{v.config.easy?'Выполняй только комфортные движения. Если боль сохраняется, отдохни.':'5 минут лёгкой разминки без боли. Мягкие движения кистями, локтями и плечами. Пропусти болезненные движения. Не добавляй прыжки к плану.'}</p>
  <Clock start={v.started} until={v.until}/>
- {v.work.map((x,i)=>{const m=moves[x.id],alt=options(m.group,v.config).filter(a=>a.id!==m.id&&(v.focus!==12||a.gear<0)),last=active.flatMap(o=>o.work||[]).find(a=>a.id===m.id&&a.done)
+ {v.work.map((x,i)=>{const m=moves[x.id],alt=options(m.group,v.config).filter(a=>a.id!==m.id&&(v.focus!==12||a.gear<0)),feedback=exercise===i?moveFeedback(rows,d,moves,m.id,v.config,v.aches):null
  const sets=x.sets||Array.from({length:m.dose.includes('×')?parseInt(m.dose):1},()=>({})),unit=m.dose.endsWith('мин')?'мин':/ с( |$)/.test(m.dose)?'сек':'повт.'
  function mark(j,obj){let updated=sets.map((s,k)=>j===k?{...s,...obj}:s);V({...v,until:obj.done?Date.now()+(m.group==='jump'?90000:120000):v.until,work:v.work.map((a,k)=>k===i?{...a,sets:updated,unit,done:updated.some(s=>s.done)}:a)})}
  return <div key={i} className="work"><button type="button" className="line" onClick={()=>E(exercise===i?-1:i)}><strong>{x.done?'✓ ':''}{m.name}</strong><span>{m.dose} {exercise===i?'−':'+'}</span></button>{exercise===i&&<><p>{m.cue} {m.id===12&&sets.length===4?'Первые два подхода разминочные, затем два рабочих без отказа. Вес выбирай по самочувствию.':''}</p>{m.pose&&<Demo key={m.pose} id={m.pose} cue={m.cue}/>}
- {last&&<p>Ранее · {summarize(last)}. {advice(active,m,v.config.easy)}</p>}
+ {feedback&&<div><p><strong>Последняя запись · {dt(feedback.point.date,{year:'numeric'})}</strong> · {feedback.group.label} · {feedback.point.values.join(' / ')} {feedback.group.unit}.</p>{feedback.comparison&&<small>Предыдущая дата: {dt(feedback.comparison.previous.date)} · лучший подход {feedback.comparison.previous.best} {feedback.group.unit}. </small>}<p>{feedback.note}</p></div>}
  {sets.map((s,j)=><div className="set" key={j}><b>{j+1}</b>{unit==='повт.'&&<input type="number" min="0" step=".25" aria-label="Вес" placeholder="кг" value={s.kg??''} onChange={e=>mark(j,{kg:e.target.value})}/>}<input type="number" aria-label={unit} min="1" max="999" placeholder={unit} value={s.n??''} onChange={e=>mark(j,{n:e.target.value,done:false})}/><Btn icon={Check} aria-label="Засчитать подход" cl={s.done?'primary':''} onClick={()=>s.n>0?mark(j,{done:!s.done}):toast('Внеси фактический результат')}/></div>)}
  {!x.done&&alt.length>0&&<select aria-label="Замена" value="" onChange={e=>{editSet(i,{id:+e.target.value,sets:undefined});toast('Упражнение заменено')}}><option value="" disabled>Заменить упражнение</option>{alt.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>}
  {!alt.length&&!x.done&&<small>Нет равноценной замены. Можно пропустить.</small>}</>}</div>})}
@@ -226,13 +228,3 @@ export default function Board({uid}){
 function volume(x){return (x.work||[]).flatMap(a=>a.sets||[]).reduce((n,s)=>n+(s.done&&s.kg?+s.kg*s.n:0),0)}
 function summarize(x){return (x.sets||[]).filter(s=>s.done).map(s=>(s.kg?s.kg+' кг × ':'')+s.n).join(' / ')+' '+x.unit}
 function Clock({start,until}){const [tick,Z]=state(Date.now());effect(()=>{const i=setInterval(()=>Z(Date.now()),1000);return()=>clearInterval(i)},[]);const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return <div className="line"><b>Время · {fmt(Math.max(0,Math.floor((tick-start)/1000)))}</b><b>{until>tick?'Отдых '+fmt(Math.ceil((until-tick)/1000)):'Готово к подходу'}</b></div>}
-function advice(history,m,easy){
- const a=history.filter(x=>x.work?.some(y=>y.done&&y.id===m.id)).slice(0,2)
- if(m.risk.includes('3'))return 'Не прибавляй вес автоматически. Сначала проверь ощущения сейчас и на следующее утро.'
- if(easy||a.some(x=>x.aches?.length||x.rpe>=9))return 'Снизь нагрузку. Сохрани запас и не продолжай через боль.'
- if(['hand','bar','support','jump','aim','box','ball','mob'].includes(m.group))return 'Оставь прежнее число попыток. Цель — повторяемая техника без потери контроля.'
- const cap=+(m.dose.match(/–(\d+)/)?.[1]||0)
- if(!cap)return 'Повтори в комфортном темпе. Держи запас 2–3 повтора.'
- if(a.length===2&&a.every(x=>x.rpe>0&&x.rpe<=7&&x.work.find(y=>y.id===m.id).sets.filter(s=>s.done&&+s.n>=cap).length>=parseInt(m.dose)))return [1,2,7].includes(m.gear)?'Дважды достигнута верхняя граница. Если техника уверенная, попробуй минимальный шаг веса и начни с нижней границы.':'Если легко, попробуй вариант с медленным опусканием или паузой без увеличения объёма.'
- return 'Если есть 2–3 повтора в запасе, прибавь один повтор суммарно в пределах диапазона. В статике можно добавить 1 секунду.'
-}
