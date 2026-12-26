@@ -36,3 +36,30 @@ label.check{display:flex;align-items:center;gap:12px;margin:15px 0;font-size:15p
 
 /* FORM Athlete: artwork never changes the training program. */
 .hero.hero-athlete,.athlete-example,.athlete-tile{background:linear-gradient(120deg,var(--art-dark,#0924dc),var(--art-light,#3155ff));color:white;position:relative;overflow:hidden;isolation:isolate}.hero.hero-athlete:before{background:linear-gradient(90deg,var(--art-dark) 0%,var(--art-dark) 32%,color-mix(in srgb,var(--art-dark) 65%,transparent) 53%,transparent 86%)}.hero-athlete .athlete-art,.hero-athlete .athlete-photo,.hero-athlete .athlete-flight{position:absolute;inset:0 0 0 31%;width:69%;height:100%;z-index:-2}.athlete-art{display:block;width:100%;height:100%}.athlete-photo img{width:100%;height:100%;object-fit:cover;object-position:center right}.athlete-flight{background-image:url(/flight.webp);background-repeat:no-repeat;background-position:right center;background-size:auto 100%}.athlete-settings h3{margin-bottom:3px}.athlete-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.athlete-choices button{padding:8px;display:grid;grid-template-rows:auto auto auto;gap:4px;text-align:left;justify-content:stretch;min-width:0}.athlete-tile{min-height:100px;border-radius:9px;display:flex;align-items:flex-end;padding:6px}.athlete-tile .athlete-art,.athlete-tile .athlete-photo,.athlete-tile .athlete-flight,.athlete-example .athlete-art,.athlete-example .athlete-photo,.athlete-example .athlete-flight{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.athlete-tile small{font-size:10px;letter-spacing:1px;color:white;font-weight:700;background:#10226c99;border-radius:4px;padding:3px}.athlete-example{border-radius:16px;min-height:180px;padding:18px;display:flex;align-items:center}.athlete-example:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--art-dark),transparent 90%);z-index:-1}.athlete-example .athlete-art,.athlete-example .athlete-photo,.athlete-example .athlete-flight{left:32%;width:68%}.athlete-example>div:not(.athlete-photo):not(.athlete-flight){max-width:60%;display:grid;gap:8px}.athlete-example strong{font-size:26px;line-height:1.04}.athlete-example small{color:white}.athlete-gallery .btn{width:auto;margin:0}.athlete-gallery .btn input{display:none!important}@media(max-width:600px){.hero.hero-athlete:before{background:linear-gradient(90deg,var(--art-dark) 0%,var(--art-dark) 24%,color-mix(in srgb,var(--art-dark) 72%,transparent) 56%,transparent 100%)}.hero-athlete .athlete-art,.hero-athlete .athlete-photo,.hero-athlete .athlete-flight{left:25%;width:75%}.hero-athlete .tag{font-size:10px}.athlete-example strong{font-size:22px}}
+
+.sportTile{position:absolute;right:0;top:0;height:100%;aspect-ratio:1;z-index:-2;background-size:300% 200%;background-repeat:no-repeat;clip-path:inset(1px);mask-image:linear-gradient(to right,transparent,#000 22%)}
+.hero.hero-athlete:has(.sportTile){background:#0825d4}
+.hero.hero-athlete:has(.sportTile):before{background:linear-gradient(95deg,#081fc3 5%,#0c20d9 35%,#1024cf93 56%,#132bd514 84%)}
+.accountPanel,.atlasAfter{border-radius:16px;border:1px solid var(--line);background:#fff;padding:18px}
+.accountPanel{display:grid;gap:12px}
+.accountPanel summary,.atlasAfter>summary,.agenda>summary{cursor:pointer;color:var(--blue);font-weight:650}
+.atlasAfter[open] section{margin-top:12px}
+.agenda .line span{text-align:right}
+.agenda .line{font-size:14px}
+.agenda .line b{flex-shrink:0}
+.athlete-settings,.travel-card{padding:16px 21px}
+@media(max-width:880px){
+ .homeGrid>.stack{display:contents}
+ .homeGrid .hero{order:-4}
+ .homeGrid .daily-story{order:-3}
+ .homeGrid .athlete-settings,.homeGrid .travel-card{order:2}
+}
+@media(max-width:600px){
+ .hero .sportTile{height:auto;width:62%;max-height:100%}
+ .hero.hero-athlete:has(.sportTile):before{background:linear-gradient(5deg,#0b22d3 14%,transparent 53%),linear-gradient(90deg,#091dc0 0%,#0c20d9b8 45%,transparent 85%)}
+ .hero:has(.sportTile) h2{max-width:65%;font-size:clamp(26px,7vw,37px)}
+}
+.daily-story summary{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.accountPanel{border-top:1px solid var(--line);margin:18px 0;padding-top:8px}
+.accountPanel .btn{margin:5px 8px 8px 0}
+.accountPanel details{margin:12px 0}

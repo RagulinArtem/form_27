@@ -1,0 +1,25 @@
+name: forma27
+services:
+  app:
+    build:
+      context: .
+      args:
+        RELEASE_SHA: ${RELEASE_SHA:-local}
+    image: forma27:${RELEASE_SHA:-local}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4174:8080"
+    environment:
+      - OPENROUTER_API_KEY
+      - PUBLIC_PROFILES=${PUBLIC_PROFILES:-50}
+      - AI_LIMIT=${AI_LIMIT:-25}
+    volumes:
+      - journal:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+volumes:
+  journal:

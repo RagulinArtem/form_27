@@ -1,5 +1,5 @@
 import {recentStories,recentCatalogChecked} from './recent-stories.mjs'
-export const stories = [
+const original = [
   {
     "id": "kipchoge-2019",
     "category": "Выносливость",
@@ -109,6 +109,22 @@ export const stories = [
     "url": "https://www.olympics.com/ioc/news/who-are-marathon-goats-records-stats-times"
   }
 ]
+const uefa='https://www.uefa.com/uefachampionsleague/news/027d-170bbd0694d7-c536aaa6e387-1000--the-greatest-champions-league-finals/'
+const extra=[
+ ['webb','Баскетбол','1986','168 см','Спад Уэбб при росте около 168 см победил в конкурсе данков НБА. По ссылке сохранились кадры его прыжков.','NBA','https://www.nba.com/watch/video/1986-dunk-contest-spud-steals-show'],
+ ['wang','Калистеника','15.08.2011','65,71 с','В Пекине Ван Чжунхуа продержал «флажок» больше минуты и побил собственный рекорд.','Guinness World Records','https://www.guinnessworldrecords.com/world-records/longest-duration-to-maintain-a-human-flag'],
+ ['milan94','Лига чемпионов','1994','4:0','В финале с «Барселоной» игроки «Милана» забили четыре мяча и сохранили свои ворота сухими.'],
+ ['nadal22','Теннис','30.01.2022','0:2 → 3:2','Рафаэль Надаль отдал Даниилу Медведеву первые два сета финала Australian Open. Через пять с лишним часов игры Надаль взял свой 21-й титул Большого шлема.','Australian Open','https://ausopen.com/articles/match-report/alone-top-nadal-wins-record-21st-major-singles-title'],
+ ['united99','Лига чемпионов','1999','Два гола','К 90-й минуте «Манчестер Юнайтед» проигрывал «Баварии». Оба гола, принёсшие кубок англичанам, уместились в добавленное время.'],
+ ['adachi','Турник','26.12.2025','4:30:18','В японском Ямагути Кэнта Адати провисел на перекладине четыре с половиной часа и ещё 18 секунд.','Guinness World Records','https://www.guinnessworldrecords.com/world-records/780102-longest-duration-hanging-from-a-bar-male'],
+ ['istanbul05','Лига чемпионов','2005','0:3 → 3:3','После первого тайма «Ливерпуль» уступал «Милану» три мяча. Команда сравняла счёт и выиграла финал в серии пенальти.'],
+ ['moscow08','Лига чемпионов','2008','6:5','Криштиану Роналду забил с игры и промахнулся в серии пенальти. Партнёры по «Манчестер Юнайтед» довели серию до победы над «Челси».'],
+ ['rome09','Лига чемпионов','2009','2:0','Голы Самюэля Это’О и Лионеля Месси принесли «Барселоне» победу над действующим чемпионом «Манчестер Юнайтед».'],
+ ['munich12','Лига чемпионов','2012','88-я минута','Дидье Дрогба сравнял счёт в концовке финала против «Баварии». Позже именно он забил решающий пенальти и принёс «Челси» кубок.'],
+ ['lisbon14','Лига чемпионов','2014','1:1 → 4:1','Серхио Рамос спас «Реал» в добавленное время. В дополнительное мадридцы забили «Атлетико» ещё трижды.'],
+ ['madrid18','Лига чемпионов','2018','Три подряд','«Реал» обыграл «Ливерпуль» со счётом 3:1 и первым со времён «Баварии» 1970-х взял главный еврокубок три раза подряд.']
+].map(([id,category,event,stat,body,source='UEFA',url=uefa])=>({id,category,event,stat,body,source,url}))
+export const stories=original.flatMap((story,i)=>[story,...extra.slice(i,i+1)]).concat(extra.slice(original.length))
 export function storyFor(date,stories=catalog){
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  const ms=Date.parse(date);
@@ -142,8 +158,14 @@ export function dailyStory(date,items=recentStories,checked=recentCatalogChecked
  const day=ordinal(date)
  if(day===null)return null
  const fresh=freshStories(date,items,checked)
- if(fresh.length){
-  const item=fresh[((day%fresh.length)+fresh.length)%fresh.length]
+ // Show each verified result once, starting with the one that expires first.
+ const queue=freshStories(checked,items,checked).reverse()
+ for(let n=ordinal(checked);queue.length&&n<day;n++){
+  while(queue.length&&n-ordinal(queue[0].date)>=freshnessDays)queue.shift()
+  queue.shift()
+ }
+ const item=queue.find(x=>fresh.some(f=>f.id===x.id))
+ if(item){
   return {...item,event:item.date.split('-').reverse().join('.'),kind:'recent',age:day-ordinal(item.date)}
  }
  const historic=storyFor(date)

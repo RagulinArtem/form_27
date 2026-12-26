@@ -30,3 +30,11 @@ export function coverSource(row){
  const image=row.image;if(typeof image==='string'&&new RegExp('^'+row.id+'_[0-9]{1,16}$').test(image))return '/api/log?image='+encodeURIComponent(image)
  return ''
 }
+
+export function artwork(category,day,focus){
+ const n=validDay(day)?Math.floor(Date.parse(day)/86400000):0
+ const sets={strength:[2,10,4],recovery:[0,6,7,8],combat:[3],endurance:[9,4],control:[5,1,11],explosive:[-1]}
+ const choices=category==='control'&&[2,11].includes(focus)?[1]:category==='control'&&[5,17].includes(focus)?[5]:sets[category]||[0]
+ const tile=choices[Math.abs(n)%choices.length]
+ return tile<0?null:{backgroundImage:'url(/sports'+(tile<6?'1':'2')+'.webp)',backgroundPosition:(tile%3*50)+'% '+(tile%6<3?0:100)+'%'}
+}

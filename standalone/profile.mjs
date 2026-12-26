@@ -1,0 +1,12 @@
+import {issue,openDB} from './db.mjs'
+const [name,mode]=process.argv.slice(2)
+if(!/^[a-z0-9_-]{1,48}$/i.test(name||'')||![undefined,'--ai','--rotate'].includes(mode))throw Error('profile NAME [--ai | --rotate]')
+const db=openDB()
+db.exec('BEGIN IMMEDIATE')
+if(mode==='--rotate')for(const t of ['codes','sessions'])db.prepare('DELETE FROM '+t+' WHERE owner=?').run(name)
+const code=issue(db,name,mode==='--ai')
+if(mode==='--ai')db.prepare('UPDATE profiles SET ai=1 WHERE id=?').run(name)
+db.exec('COMMIT')
+db.close()
+console.log('Личный код, сохраните в менеджере паролей. Никому не передавайте.')
+console.log(code)

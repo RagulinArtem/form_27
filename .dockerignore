@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!.npmrc
+!app/
+!app/**
+!public/
+!public/**
+!tests/
+!tests/**
+!standalone/
+!standalone/**
+**/*.sqlite*
+**/.env*
+**/*.pem

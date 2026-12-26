@@ -43,3 +43,10 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Private self-hosted runtime
+/.forma-data/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
