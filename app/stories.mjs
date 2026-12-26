@@ -1,3 +1,4 @@
+import {recentStories,recentCatalogChecked} from './recent-stories.mjs'
 export const stories = [
   {
     "id": "kipchoge-2019",
@@ -116,3 +117,35 @@ export function storyFor(date,stories=catalog){
  return stories[((day%stories.length)+stories.length)%stories.length];
 }
 const catalog=stories
+
+
+// Calendar-day comparisons use UTC only to turn date-only strings into ordinals,
+// avoiding daylight-saving/timezone shifts in the user's local date.
+function ordinal(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null
+ const ms=Date.parse(value)
+ return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value?ms/86400000:null
+}
+export const freshnessDays=14
+export {recentCatalogChecked}
+export function freshStories(date,items=recentStories,checked=recentCatalogChecked){
+ const day=ordinal(date),review=ordinal(checked)
+ if(day===null||review===null||day<review)return []
+ const ids=new Set()
+ return items.filter(item=>{
+  const event=ordinal(item.date)
+  if(event===null||event>review||day-event<0||day-event>=freshnessDays||ids.has(item.id)||!item.id||!item.category||!item.stat||!item.body||!item.source||!item.url?.startsWith('https://'))return false
+  ids.add(item.id);return true
+ }).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))
+}
+export function dailyStory(date,items=recentStories,checked=recentCatalogChecked){
+ const day=ordinal(date)
+ if(day===null)return null
+ const fresh=freshStories(date,items,checked)
+ if(fresh.length){
+  const item=fresh[((day%fresh.length)+fresh.length)%fresh.length]
+  return {...item,event:item.date.split('-').reverse().join('.'),kind:'recent',age:day-ordinal(item.date)}
+ }
+ const historic=storyFor(date)
+ return historic?{...historic,kind:'historic'}:null
+}
