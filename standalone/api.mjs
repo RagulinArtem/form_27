@@ -1,3 +1,4 @@
+import {personalAI,verifyKey} from './personal-ai.mjs'
 import {issue} from './db.mjs'
 import {aiPolicy,reserveAi,settleAi,budgetSummary} from './ai-budget.mjs'
 import {createHmac,timingSafeEqual} from 'node:crypto'
@@ -15,7 +16,7 @@ const codeOk=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{43}$/.test(s)
 const proofFor=(sid,owner,code,expires)=>createHmac('sha256',sid).update(JSON.stringify([owner,code,expires,'rotate-27-v1'])).digest('hex')
 const proofOk=(a,b)=>typeof a==='string'&&/^[0-9a-f]{64}$/.test(a)&&timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'))
 export function api(db,env={}){
- const coach=makeCoach(env)
+ const coach=makeCoach(env),personal=personalAI(db)
  const secure=env.LOCAL_HTTP!=='1',name=secure?'__Host-f27':'dev-f27'
  const cookie=(v,t)=>name+'='+v+'; Path=/; Max-Age='+t+'; HttpOnly; SameSite=Lax'+(secure?'; Secure':'')
  return async function handle({method,url,headers,body={}}){
@@ -56,6 +57,18 @@ export function api(db,env={}){
   // Reject writes from a stale tab after an account switch on another tab.
   if(headers['x-forma-profile']!==owner)return fail(409)
   const policy=aiPolicy(env),ai=Boolean(session.ai&&coach.enabled()&&policy.daily>0&&policy.monthly>0)
+  if(method==='GET'&&u.searchParams.get('access')==='ai'){
+   if(personal.has(raw)){
+    const used=db.prepare('SELECT count FROM usage WHERE owner=? AND day=?').get(':personal:'+owner,new Date().toISOString().slice(0,10))?.count||0
+    return respond({canLink:true,personal:true,state:used>=10?'daily':'personal',ai:used<10,left:Math.max(0,10-used),daily:10})
+   }
+   if(!session.ai)return respond({canLink:true,state:'profile',ai:false})
+   const now=new Date(),day=now.toISOString().slice(0,10)
+   const used=db.prepare('SELECT count FROM usage WHERE owner=? AND day=?').get(owner,day)?.count||0
+   const budget=budgetSummary(db,env,now),left=Math.max(0,policy.daily-used)
+   const state=!policy.daily||!policy.monthly?'disabled':!coach.enabled()?'key':!left?'daily':budget.remainingUsd<.2?'month':'ready'
+   return respond({canLink:true,state,ai:state==='ready',left,daily:policy.daily,budget})
+  }
   if(method==='GET'){
    const after=u.searchParams.get('after')||''
    if(after&&!idOk(after))return fail(400)
@@ -63,6 +76,14 @@ export function api(db,env={}){
    return respond({data:rows.map(x=>JSON.parse(x.body)),ai,...(session.ai?{budget:budgetSummary(db,env)}:{})})
   }
   if(method!=='POST')return fail(405)
+  if(body.action==='ai-connect')return respond(personal.start(raw))
+  if(body.action==='ai-exchange')return respond(await personal.finish(raw,body.code))
+  if(body.action==='ai-disconnect')return respond(personal.remove(raw))
+  if(body.action==='ai-verify'){
+   const key=personal.key(raw)||(ai&&env.OPENROUTER_API_KEY?.trim())
+   if(!key)return fail(403)
+   return respond(await verifyKey(key))
+  }
   if(body.action==='logout'){
    db.prepare('DELETE FROM sessions WHERE digest=?').run(digest(raw))
    return respond({ok:true},200,{'set-cookie':cookie('',0)})
@@ -113,6 +134,13 @@ export function api(db,env={}){
   const {item,photo}=body
   if(photo&&!jpeg(photo))return fail(400)
   if(['coach','estimate'].includes(body.action)){
+   // Never silently switch payers after a change in another tab.
+   if(personal.has(raw)!==(body.usePersonal===true))return respond({error:'Изменилось подключение ИИ. Проверь статус и повтори запрос.'})
+   if(body.usePersonal===true){
+    const charged=db.prepare('INSERT INTO usage VALUES(?,?,1) ON CONFLICT(owner,day) DO UPDATE SET count=count+1 WHERE count<10').run(':personal:'+owner,new Date().toISOString().slice(0,10))
+    if(!charged.changes)return respond({error:'Дневной лимит личного подключения исчерпан.'})
+    return respond(await makeCoach({OPENROUTER_API_KEY:personal.key(raw)}).answer(body))
+   }
    if(!ai)return fail(403)
    const ticket=reserveAi(db,owner,env,body)
    if(!ticket.ok)return respond({error:ticket.reason})

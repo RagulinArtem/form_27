@@ -9,7 +9,7 @@ const label=items=>items.map(x=>x.name).join(', ').slice(0,120)
 function listSource(x){
  return x.source==='ai'?'ИИ':x.source?'USDA · '+x.source:'Ориентировочно'
 }
-export function MealEditor({v,V,ai,toast,working,W,photo,dateInput,field,units}){
+export function MealEditor({usePersonal,connection,onRequest,v,V,ai,toast,working,W,photo,dateInput,field,units}){
  const [query,Q]=useState(''),[group,G]=useState(''),[limit,L]=useState(12),[busy,B]=useState(false),[error,E]=useState('')
  const rows=searchFoods(query,group),items=v.items||[],hasPhoto=!!(v.image||v.photo)
  function change(next){
@@ -33,18 +33,19 @@ export function MealEditor({v,V,ai,toast,working,W,photo,dateInput,field,units})
     if(!res.ok)throw Error('Фото недоступно. Прикрепи его ещё раз.')
     image=await photoData(await res.blob())
    }
-   const result=await send({action:'estimate',text:v.text||v.name,photo:image})
+   const result=await send({action:'estimate',usePersonal,text:v.text||v.name,photo:image})
    if(result.error)throw Error(result.error)
    if(!result.items?.length)throw Error('Обнови страницу для разбора по ингредиентам.')
    V({...v,...result,changed:false,manual:false,name:v.name&&v.name!==label(items)?v.name:result.name})
-  }catch(e){E(e.message||'Нет ответа. Попробуй ещё раз или используй базу.')}
-  finally{B(false);W(false)}
+  }catch(e){E(e instanceof TypeError?'Не удалось связаться с сервером. Проверь сеть.':e.message||'Нет ответа. Попробуй ещё раз или используй базу.')}
+  finally{B(false);W(false);onRequest?.()}
  }
  return <fieldset className="mealEditor" disabled={working}>
   {dateInput}
   <label>Что на тарелке?<textarea maxLength={700} value={v.text||''} onChange={e=>V({...v,text:e.target.value,changed:v.kcal!=null})} placeholder="2 яйца, рис 150 г, куриная грудка 120 г"/></label>
   <div className="actions flex">{photo}<button type="button" onClick={local}><Calculator size={17}/>Разобрать текст</button></div>
-  {ai?<button type="button" className="primary" onClick={analyze} disabled={!hasPhoto&&!v.text&&!v.name}><Sparkles size={17}/>{busy?'Разбираю порцию…':hasPhoto?'Распознать фото':'Оценить описание с ИИ'}</button>:<small>Распознавание фото требует подключения ИИ и сети.</small>}
+  {connection}
+  {ai?<button type="button" className="primary" onClick={analyze} disabled={!hasPhoto&&!v.text&&!v.name}><Sparkles size={17}/>{busy?'Разбираю порцию…':hasPhoto?'Распознать фото':'Оценить описание с ИИ'}</button>:connection?null:<small>Распознавание фото требует подключения ИИ и сети.</small>}
   <small>Разбор по базе работает на устройстве. ИИ — GPT-5.4 через OpenRouter. Повторный расчёт заменяет список. Проверь заправку и вес до сохранения.</small>{(v.model||v.requested_model||v.usage)&&<small>Модель оценки: {modelLabel(v)}{typeof v.usage?.total_tokens==='number'?' · '+v.usage.total_tokens+' токенов':''}{typeof v.usage?.cost==='number'?' · '+v.usage.cost.toFixed(5)+' USD':''}</small>}
   {error&&<p role="alert" className="hint">{error}</p>}
   <details className="finder">
