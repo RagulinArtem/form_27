@@ -1,5 +1,5 @@
 import {required} from './training.mjs'
-import {defaults,sessions} from './engine.mjs'
+import {defaults,sessions,plan,moves,skills as names} from './engine.mjs'
 import {shiftDay} from './week-plan.mjs'
 import {latestRows} from './progress-report.mjs'
 // A calendar entry is only a focus and a time ceiling. Daily readiness still wins.
@@ -18,12 +18,14 @@ export function focusPlan(rows,date,review,days,app){
   const mark=past.find(x=>x.kind==='skill'&&x.skill===skill)
   const stage=mark?.stage??defaults[skill]
   const lastDate=[mark?.date,past.find(x=>x.kind==='activity'&&family[i].includes(x.focus))?.date].filter(Boolean).sort().at(-1)
-  return {i,stage,lastDate:lastDate||''}
- }).filter(x=>x.stage<5).sort((a,b)=>a.lastDate.localeCompare(b.lastDate)||a.stage-b.stage)
+  const target=app.targets?.[skill]
+  return {i,skill,stage,target,priority:target!=null&&stage<target,lastDate:lastDate||''}
+ }).filter(x=>x.stage<(x.target??5)).sort((a,b)=>Number(b.priority)-Number(a.priority)||a.lastDate.localeCompare(b.lastDate)||a.stage-b.stage)
  const seed=Math.floor(Date.parse(days[0]||date)/604800000)
  const gear=Array.isArray(app.gear)?app.gear:[]
  const filter=list=>list.filter(f=>required[f]==null||gear.includes(required[f]))
  const upper=skills.find(x=>x.i!==0)
+ const upperFirst=upper?.priority&&(!skills.find(s=>s.i===0)?.priority||skills[0]===upper)
  const preferred=filter(upper?family[upper.i]:[6,7,9,13,16]),pool=preferred.length?preferred:filter([6,7,9,13,16,4])
  const upperFocus=pool[((seed+(upper?.stage||0))%pool.length+pool.length)%pool.length]??4
  const slot2=last?.focus===upperFocus&&pool.length>1?pool.find(f=>f!==upperFocus):upperFocus
@@ -31,9 +33,24 @@ export function focusPlan(rows,date,review,days,app){
  return days.map((d,i)=>{
   const backToBack=i>0&&d===shiftDay(days[i-1],1)
   const light=backToBack||i>=2||(reduced&&i===1)||app.travel?.mode==='road'
-  let focus=light?4:i===0?practice&&seed%2===0?0:8:slot2
+  const firstUpper=upperFirst||(!skills.some(s=>s.priority)&&days.length===1&&seed%2!==0)
+  const isUpper=i===0?firstUpper:!firstUpper
+  let focus=light?4:isUpper?slot2:practice&&seed%2===0?0:8
   if(!light&&app.travel){const travel=app.focus??12;focus=Number.isInteger(travel)&&sessions[travel]&&(required[travel]==null||gear.includes(required[travel]))?travel:4}
   const minutes=light||focus===4?Math.min(20,app.time||20):Math.min(app.time||60,reduced?40:60)
-  return {date:d,focus,minutes,label:focus===0?'База для данка':sessions[focus],reason:backToBack?'Два дня подряд · лёгкая практика':reason}
+  const goal=isUpper?upper:skills.find(s=>s.i===0)
+  const target=goal?.priority&&focus!==4&&!app.travel?'Цель «'+names[goal.skill][0]+'» · ступень '+goal.target:''
+  return {date:d,focus,minutes,target,label:focus===0?'База для данка':sessions[focus],reason:backToBack?'Два дня подряд · лёгкая практика':reason}
+ })
+}
+
+// Preview reflects today's constraints. It never grants clearance for a future day.
+export function previewDays(slots,p,checked){
+ return slots.map(slot=>{
+  const easy=!checked||p.energy===0||p.recent||p.pain.length>0||slot.focus===4
+  const time=p.stop?0:easy?Math.min(slot.minutes,20):slot.minutes
+  const ids=p.stop?[]:plan({...p,time,easy,focus:easy?4:slot.focus,wall:false,jumpReady:false,approach:false})
+  const notice=p.stop?'Отдых до повторной оценки':!checked?'До проверки самочувствия доступен лёгкий вариант':easy&&slot.focus!==4?'С учётом восстановления доступен лёгкий вариант':''
+  return {...slot,notice,time,exercises:ids.map(i=>moves[i].name)}
  })
 }

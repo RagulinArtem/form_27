@@ -9,9 +9,11 @@ export function openDB(dir=process.env.DATA_DIR||'.forma-data'){
  const db=new DatabaseSync(join(dir,'journal.sqlite'))
  db.exec(`PRAGMA busy_timeout=5000;
  PRAGMA journal_mode=WAL;
+ PRAGMA foreign_keys=ON;
  CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, ai INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS codes (digest TEXT PRIMARY KEY, owner TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY,owner TEXT NOT NULL,expires INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS personal_ai(session TEXT PRIMARY KEY REFERENCES sessions(digest) ON DELETE CASCADE,sealed BLOB NOT NULL);
  CREATE TABLE IF NOT EXISTS entries(owner TEXT,id TEXT,updated INTEGER NOT NULL, body TEXT NOT NULL, image TEXT, bytes BLOB,PRIMARY KEY(owner,id));
  CREATE INDEX IF NOT EXISTS fileidx ON entries(owner,image);
  CREATE TABLE IF NOT EXISTS usage(owner TEXT,day TEXT,count INTEGER,PRIMARY KEY(owner,day));`)

@@ -29,10 +29,42 @@ export function journal(uid){
  if(full)throw Object.assign(Error(),{status:413})
  return {ai,budget}}}
 }
-export async function send(v){const r=await fetch('/api/log',{method:'POST',headers:{...profileHeaders(),'Content-Type':'application/json','x-forma':'27'},body:JSON.stringify(v)});if(!r.ok)throw Object.assign(Error(),{status:r.status});return r.json()}
+export async function send(v){
+ const r=await fetch('/api/log',{method:'POST',headers:{...profileHeaders(),'Content-Type':'application/json','x-forma':'27'},body:JSON.stringify(v)})
+ if(!r.ok){
+  const messages={401:'Войди в профиль повторно.',403:'ИИ недоступен для этого профиля. Проверь подключение.',409:'Профиль изменился. Обнови страницу.',413:'Фото или запись превышает лимит. Выбери другое изображение.',429:'Слишком много запросов. Повтори позже.'}
+  throw Object.assign(Error(messages[r.status]||'Ошибка сервера. Повтори позже.'),{status:r.status})
+ }
+ return r.json()
+}
 export async function photoData(file){
  if(!file)return ''
- const im=await createImageBitmap(file),k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k
- c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close()
- return c.toDataURL('image/jpeg',.79)
+ if(file.size>35*1024*1024)throw Error('Фото больше 35 МБ. Уменьши его перед загрузкой.')
+ let im,src,c
+ try{
+  try{im=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch{
+   // Safari may support native decoding even when ImageBitmap rejects a HEIF file.
+   im=new Image()
+   src=URL.createObjectURL(file)
+   await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('Не удалось открыть фото. На iPhone выбери JPEG, PNG или скриншот блюда.'));im.src=src})
+  }
+  if(!im.width||!im.height)throw Error('Не удалось прочитать размеры снимка.')
+  c=document.createElement('canvas')
+  for(const [side,quality] of [[1280,.82],[1100,.76],[900,.69],[720,.62]]){
+   const k=Math.min(1,side/Math.max(im.width,im.height))
+   c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k))
+   const ctx=c.getContext('2d',{alpha:false})
+   if(!ctx)break
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height)
+   ctx.drawImage(im,0,0,c.width,c.height)
+   const result=c.toDataURL('image/jpeg',quality)
+   if(result.startsWith('data:image/jpeg;base64,/9j/')&&result.length<1450000)return result
+  }
+  throw Error('Не получилось сжать снимок. Попробуй фото меньшего размера.')
+ }finally{
+  im?.close?.()
+  if(src)URL.revokeObjectURL(src)
+  if(c)c.width=c.height=1
+ }
 }

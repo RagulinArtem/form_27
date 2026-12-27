@@ -63,3 +63,10 @@ label.check{display:flex;align-items:center;gap:12px;margin:15px 0;font-size:15p
 .accountPanel{border-top:1px solid var(--line);margin:18px 0;padding-top:8px}
 .accountPanel .btn{margin:5px 8px 8px 0}
 .accountPanel details{margin:12px 0}
+.aiAccess{margin:12px 0;padding:14px 16px;border:1px solid #dfe5ff;border-radius:16px;background:#f4f6ff;display:grid;gap:6px;min-width:0}
+.aiAccess strong,.aiAccess button.text{display:inline-flex;align-items:center;gap:7px;line-height:1.35}
+.aiAccess strong{font-size:15px}.aiAccess svg{flex-shrink:0}.aiAccess small{color:#495673;line-height:1.5}.aiAccess .text{min-height:32px;padding:2px;color:var(--blue)}
+.aiAccess .btn{justify-self:start;white-space:normal;height:auto;padding:10px 12px}.aiAccess.aiReady{background:#edf9f5;border-color:#cdeee3}.aiReady strong{color:#13694f}
+.aiAccess .linkAI{margin:4px 0;min-width:0}.linkAI summary{font-weight:650;font-size:15px;cursor:pointer;color:var(--blue)}
+.linkAI small,.linkAI .btn{display:block;margin:10px 0;line-height:1.45}.linkAI a.btn{width:fit-content;text-decoration:none}.aiAccess button.text{white-space:normal;text-align:left;height:auto}
+.dayPreview{padding:12px 0;border-top:1px solid var(--line);line-height:1.55}.dayPreview summary{font-weight:650;font-size:15px;cursor:pointer}.dayPreview small{display:block;margin:6px 0}.dayPreview ol{padding-left:22px;font-size:15px}
