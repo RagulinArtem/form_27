@@ -1,5 +1,6 @@
 import {validDay} from '../app/week-plan.mjs'
-const kinds=new Set(['activity','settings','measure','skill','meal','steps','knee','week-plan','food-day'])
+import {isSaunaRecord,saunaRecord} from '../app/recovery.mjs'
+const kinds=new Set(['activity','settings','measure','skill','meal','steps','knee','week-plan','food-day','recovery'])
 export function transfer(raw,existing=[]){
  if(!Array.isArray(raw)||raw.length>5000)throw Error('Нужен экспорт Форма 27 до 5000 записей.')
  const ids=new Set(existing.map(x=>x.id)),items=[]
@@ -12,7 +13,9 @@ export function transfer(raw,existing=[]){
   if(row.kind==='skill'&&(!Number.isInteger(row.skill)||row.skill<0||row.skill>6||!Number.isInteger(row.stage)||row.stage<0||row.stage>5))continue
   const {pending,photo,image,updated,...item}=row
   if(JSON.stringify(item).length>23900)continue
-  items.push(item);ids.add(row.id)
+  if(item.kind==='recovery'){if(!isSaunaRecord(item))continue;items.push({id:item.id,...saunaRecord(item)})}
+  else items.push(item)
+  ids.add(row.id)
  }
  return items
 }
