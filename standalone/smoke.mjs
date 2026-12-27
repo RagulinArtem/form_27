@@ -53,10 +53,21 @@ try{
  const sauna={id:'synthetic-sauna',kind:'recovery',method:'sauna',date:'2026-01-01',updated:101,min:15,comment:'synthetic'}
  assert.equal((await a.post({item:sauna})).status,200)
  assert.deepEqual((await (await b.get()).json()).data.find(x=>x.id===sauna.id),sauna)
+ const rest={id:'synthetic-rest',kind:'recovery',method:'rest',date:'2026-01-01',updated:101,comment:'synthetic'}
+ assert.equal((await a.post({item:rest})).status,200)
+ assert.deepEqual((await (await b.get()).json()).data.find(x=>x.id===rest.id),rest)
+ const sleep={id:'apple-sleep-2026-01-01',kind:'measure',date:'2026-01-01',updated:101,sleep:7.5,source:'apple-health-shortcut'}
+ assert.equal((await a.post({item:sleep})).status,200)
+ const invalidRest={...rest,id:'synthetic-invalid',min:10}
+ assert.equal((await a.post({item:invalidRest})).status,400)
+
  assert.deepEqual((await (await c.get()).json()).data,[])
  await stop();await start()
- assert.equal((await (await b.get()).json()).data.length,2);assert.equal((await b.get(path)).status,200)
+ assert.equal((await (await b.get()).json()).data.length,4);assert.equal((await b.get(path)).status,200)
  assert.deepEqual((await (await b.get()).json()).data.find(x=>x.id===sauna.id),sauna)
+ assert.deepEqual((await (await b.get()).json()).data.find(x=>x.id===rest.id),rest)
+ assert.deepEqual((await (await b.get()).json()).data.find(x=>x.id===sleep.id),sleep)
+
  assert.equal((await b.post({item:{...sauna,min:20,updated:102}})).status,200)
  assert.equal((await (await a.get()).json()).data.find(x=>x.id===sauna.id).min,20)
  assert.equal((await a.post({item:{id:sauna.id,date:sauna.date,updated:103,deleted:true}})).status,200)

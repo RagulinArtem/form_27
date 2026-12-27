@@ -2,7 +2,7 @@ import {issue} from './db.mjs'
 import {transfer} from './transfer.mjs'
 import {token,digest} from './db.mjs'
 import {makeCoach} from '../app/coach-core.ts'
-import {isSaunaRecord,saunaRecord} from '../app/recovery.mjs'
+import {isRecoveryRecord,recoveryRecord} from '../app/recovery.mjs'
 const idOk=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s)
 const dateOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 const jpeg=s=>typeof s==='string'&&s.length<=1600000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(s)
@@ -92,10 +92,10 @@ export function api(db,env={}){
    return respond(await coach.answer(body))
   }
   if(!idOk(item?.id)||!dateOk(item.date)||!Number.isSafeInteger(item.updated)||item.updated<1||item.updated>Date.now()+86400000||JSON.stringify(item).length>24000||'photo' in item||'pending' in item)return fail(400)
-  if(item.kind==='recovery'&&!item.deleted&&(!isSaunaRecord(item)||photo||item.image))return fail(400)
+  if(item.kind==='recovery'&&!item.deleted&&(!isRecoveryRecord(item)||photo||item.image))return fail(400)
   const old=db.prepare('SELECT body,updated,image FROM entries WHERE owner=? AND id=?').get(owner,item.id)
   if(old&&old.updated>=item.updated)return respond({item:JSON.parse(old.body)})
-  const entry=item.deleted?{id:item.id,date:item.date,updated:item.updated,deleted:true}:item.kind==='recovery'?{id:item.id,updated:item.updated,...saunaRecord(item)}:{...item}
+  const entry=item.deleted?{id:item.id,date:item.date,updated:item.updated,deleted:true}:item.kind==='recovery'?{id:item.id,updated:item.updated,...recoveryRecord(item)}:{...item}
   if(!item.deleted&&photo)entry.image=item.id+'_'+item.updated
   else if(entry.image&&entry.image!==old?.image)return fail(400)
   if(!session.ai&&!entry.deleted){
