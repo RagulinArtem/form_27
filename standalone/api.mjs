@@ -4,6 +4,7 @@ import {transfer} from './transfer.mjs'
 import {token,digest} from './db.mjs'
 import {makeCoach} from '../app/coach-core.ts'
 import {isRecoveryRecord,recoveryRecord} from '../app/recovery.mjs'
+import {seasonGoalRecord,goalId} from '../app/season-goals.mjs'
 const idOk=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s)
 const dateOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 const jpeg=s=>typeof s==='string'&&s.length<=1600000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(s)
@@ -121,9 +122,11 @@ export function api(db,env={}){
   }
   if(!idOk(item?.id)||!dateOk(item.date)||!Number.isSafeInteger(item.updated)||item.updated<1||item.updated>Date.now()+86400000||JSON.stringify(item).length>24000||'photo' in item||'pending' in item)return fail(400)
   if(item.kind==='recovery'&&!item.deleted&&(!isRecoveryRecord(item)||photo||item.image))return fail(400)
+  let validatedGoal=null
+  if(item.kind==='season-goals'&&!item.deleted){try{if(item.id!==goalId||photo||item.image)return fail(400);validatedGoal=seasonGoalRecord(item,item.date)}catch{return fail(400)}}
   const old=db.prepare('SELECT body,updated,image FROM entries WHERE owner=? AND id=?').get(owner,item.id)
   if(old&&old.updated>=item.updated)return respond({item:JSON.parse(old.body)})
-  const entry=item.deleted?{id:item.id,date:item.date,updated:item.updated,deleted:true}:item.kind==='recovery'?{id:item.id,updated:item.updated,...recoveryRecord(item)}:{...item}
+  const entry=item.deleted?{id:item.id,date:item.date,updated:item.updated,deleted:true}:item.kind==='recovery'?{id:item.id,updated:item.updated,...recoveryRecord(item)}:validatedGoal?{...validatedGoal,updated:item.updated}:{...item}
   if(!item.deleted&&photo)entry.image=item.id+'_'+item.updated
   else if(entry.image&&entry.image!==old?.image)return fail(400)
   if(!session.ai&&!entry.deleted){

@@ -114,3 +114,15 @@ test('Two-step code rotation preserves the journal, revokes old codes and other 
  // Replaying the same prepared rotation cannot revoke the replacement code.
  assert.equal((await a({action:'rotate-commit',current:old,...draft})).status,401)
 })
+test('Personal season goals are validated, isolated, persistent and transferable',async t=>{
+ const h=setup(t),a=await h.login(h.issue('goals-owner')),b=await h.login(h.issue('goals-owner')),c=await h.login(h.issue('goals-other'))
+ const goal={id:'season-goals-2027',kind:'season-goals',date:'2026-12-27',deadline:'2027-12-31',updated:100,skillTargets:[3,null,null,null,null,null,null],weightTarget:null,benchKg:100,benchReps:5,daysPerWeek:3}
+ assert.equal((await a({item:{...goal,benchReps:0}})).status,400)
+ assert.equal((await a({item:{...goal,id:'wrong'}})).status,400)
+ assert.equal((await a({item:goal})).status,200)
+ assert.deepEqual((await b()).data.data,[goal])
+ assert.deepEqual((await c()).data.data,[])
+ h.restart();assert.deepEqual((await b()).data.data,[goal])
+ assert.equal((await c({action:'import',rows:[goal]})).data.added,1)
+ assert.equal((await c({action:'import',rows:[goal]})).data.added,0)
+})

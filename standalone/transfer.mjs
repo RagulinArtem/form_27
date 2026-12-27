@@ -1,6 +1,7 @@
 import {validDay} from '../app/week-plan.mjs'
 import {isRecoveryRecord,recoveryRecord} from '../app/recovery.mjs'
-const kinds=new Set(['activity','settings','measure','skill','meal','steps','knee','week-plan','food-day','recovery'])
+import {seasonGoalRecord,goalId} from '../app/season-goals.mjs'
+const kinds=new Set(['activity','settings','measure','skill','meal','steps','knee','week-plan','food-day','recovery','season-goals'])
 export function transfer(raw,existing=[]){
  if(!Array.isArray(raw)||raw.length>5000)throw Error('Нужен экспорт Форма 27 до 5000 записей.')
  const ids=new Set(existing.map(x=>x.id)),items=[]
@@ -14,6 +15,7 @@ export function transfer(raw,existing=[]){
   const {pending,photo,image,updated,...item}=row
   if(JSON.stringify(item).length>23900)continue
   if(item.kind==='recovery'){if(!isRecoveryRecord(item))continue;items.push({id:item.id,...recoveryRecord(item)})}
+  else if(item.kind==='season-goals'){try{if(item.id!==goalId)continue;items.push(seasonGoalRecord(item,item.date))}catch{continue}}
   else items.push(item)
   ids.add(row.id)
  }

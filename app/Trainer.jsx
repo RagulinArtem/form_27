@@ -8,17 +8,18 @@ import {draw,cams} from './pose'
 import CoachMemory from './CoachMemory'
 import CoachBrief from './CoachBrief'
 import {appendBrief} from './coach-brief.mjs'
+import {appendGoals} from './season-goals.mjs'
 import UsagePanel from './UsagePanel'
 import {readMemory,appendCoachMemory} from './coach-memory.mjs'
 import {modelLabel} from './ai-usage.mjs'
-export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,nextPlan,brief,openSource,onCheck,onJournal,onFood,onProgress}){
+export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,nextPlan,brief,season,seasonProgress,openSource,onCheck,onJournal,onFood,onProgress}){
  const [q,Q]=useState(initial||''),[busy,B]=useState(false),[err,ErrorText]=useState(''),[personal,Personal]=useState(true),[follow,Follow]=useState(false),[includeMemory,IncludeMemory]=useState(false)
  const history=rows.filter(x=>x.kind==='chat')
  const ctx=title+' · '+places[p.place]+' · '+p.time+' мин · '+p.gear.map(i=>gear[i]).join(', ')+'. '+(p.pain.length?'Дискомфорт '+p.pain.map(i=>areas[i]).join(', ')+'. ':'')+(p.stop?'Тренировку отменить.':!p.jumpReady?'Без прыжков.':'Только низкие прыжки при отсутствии симптомов.')
  const travelContext=p.travel?' Режим поездки: доступен только подтверждённый инвентарь; прыжки исключены.':''
  const weekContext=review&&/недел|план/.test(q.toLowerCase())?' Предварительный недельный обзор: '+review.notes.join(' ')+' Ритм: '+review.slots.map(s=>s.date+' '+s.label).join('; ')+'. Подтверждённые календарные намерения (не назначение нагрузки): '+[currentPlan,nextPlan].filter(Boolean).map(p=>p.days.join(', ')).join('; '):''
  const memory=readMemory(rows,d),baseRefs=evidence(personal?rows:[],q,d,personal?ctx+travelContext+weekContext:'')
- const memoryResult=appendCoachMemory(baseRefs,rows,d,personal&&includeMemory),refs=appendBrief(memoryResult.refs,brief,personal&&/недел|план|прогресс|форм|сравни|разбер/i.test(q))
+ const memoryResult=appendCoachMemory(baseRefs,rows,d,personal&&includeMemory),briefRefs=appendBrief(memoryResult.refs,brief,personal&&/недел|план|прогресс|форм|сравни|разбер/i.test(q)),refs=appendGoals(briefRefs,season,seasonProgress,personal&&/цел|план|прогресс|форм|сравни/i.test(q))
  const previous=follow&&personal&&history.length?(history[0].question+' / '+history[0].answer).slice(0,900):''
  async function ask(){
  if(!q.trim()||busy)return
