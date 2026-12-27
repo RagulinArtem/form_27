@@ -15,7 +15,8 @@
     "build:app": "node standalone/build.mjs",
     "start:app": "node standalone/server.mjs",
     "test": "node --test tests/*.mjs",
-    "profile": "node standalone/profile.mjs"
+    "profile": "node standalone/profile.mjs",
+    "smoke:app": "node standalone/smoke.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
