@@ -1,3 +1,4 @@
+import {sleepSample,dailySleep} from './apple-sleep.mjs'
 function valid(day,today){return /^\d{4}-\d\d-\d\d$/.test(day)&&day<=today&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day}
 async function fromZip(file){
  const tail=await file.slice(Math.max(0,file.size-65557)).arrayBuffer(),v=new DataView(tail)
@@ -50,12 +51,12 @@ export function healthImport(record,rows,today){
   if(!Number.isInteger(sleepMinutes)||sleepMinutes<6||sleepMinutes>1440)throw Error('Проверь минуты сна.')
   const id='apple-sleep-'+date,sleep=Number((sleepMinutes/60).toFixed(2))
   manualSleep=rows.some(r=>r.id!==id&&!r.deleted&&r.kind==='measure'&&r.date===date&&Number(r.sleep)>0)
-  if(!manualSleep&&!rows.some(r=>r.id===id&&!r.deleted&&r.sleep===sleep))items.push({id,date,kind:'measure',sleep,source:'apple-health-shortcut',note:'Apple Health · дневной итог сна'})
+  if(!manualSleep&&!rows.some(r=>r.id===id&&!r.deleted&&r.sleep===sleep))items.push({id,date,kind:'measure',sleep,source:record.source==='apple-health-export'?'apple-health-export':'apple-health-shortcut',note:'Apple Health · дневной итог сна'})
  }
  return {items,manualSleep}
 }
 const kinds={Running:'Бег',Basketball:'Баскетбол',Boxing:'Бокс',Swimming:'Плавание',Walking:'Ходьба',Cycling:'Велосипед',TraditionalStrengthTraining:'Силовая',FunctionalStrengthTraining:'Силовая',Hiking:'Ходьба',Gymnastics:'Акробатика'}
-export async function parseSteps(file,today,workouts=new Map()){
+export async function parseSteps(file,today,workouts=new Map(),sleepSources=null){
  if(/\.csv$/i.test(file.name)){
  if(file.size>150000)throw Error('CSV слишком большой.')
  const lines=(await file.text()).trim().split(/\r?\n/),result=new Map()
@@ -70,7 +71,8 @@ export async function parseSteps(file,today,workouts=new Map()){
  }
  const stream=/\.zip$/i.test(file.name)?await fromZip(file):file.stream()
  const reader=stream.pipeThrough(new TextDecoderStream()).getReader(), sources=new Map()
- let remain='',size=0
+ let remain='',size=0,sleepCount=0
+ const samples=new Map()
  for(;;){
  const {value,done}=await reader.read()
  if(done)break
@@ -78,6 +80,13 @@ export async function parseSteps(file,today,workouts=new Map()){
  if(size>1500000000){await reader.cancel();throw Error('Слишком большой экспорт. Используй CSV с дневными итогами.')}
  const text=remain+value, end=text.lastIndexOf('>')
  remain=text.slice(end+1).slice(-16000)
+ if(sleepSources)for(const [tag] of text.slice(0,end+1).matchAll(/<Record\s[^>]*\btype="HKCategoryTypeIdentifierSleepAnalysis"[^>]*>/g)){
+ const item=sleepSample(tag,today);if(!item)continue
+ if(++sleepCount>500000){await reader.cancel();throw Error('Слишком много интервалов сна. Используй дневные итоги из Команд.')}
+ if(!samples.has(item.source))samples.set(item.source,[])
+ if(samples.size>128){await reader.cancel();throw Error('Слишком много источников сна.')}
+ samples.get(item.source).push(item)
+ }
  for(const [tag] of text.slice(0,end+1).matchAll(/<Workout\s[^>]*>/g)){
  const attr=k=>tag.match(new RegExp('\\b'+k+'="([^"]*)"'))?.[1]||''
  const start=attr('startDate'),date=start.slice(0,10),stamp=start.slice(0,19).replace(/\D/g,'')
@@ -98,5 +107,6 @@ export async function parseSteps(file,today,workouts=new Map()){
  }
  }
  }
+ if(sleepSources)for(const [name,items] of samples){const days=dailySleep(items,today);if(days.size)sleepSources.set(name,days)}
  return sources
 }
