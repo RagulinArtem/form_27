@@ -2,9 +2,14 @@ import {createServer} from 'node:http'
 import {readFileSync,statSync} from 'node:fs'
 import {api} from './api.mjs'
 import {openDB} from './db.mjs'
+import {activateFromSettings} from './ai-activate.mjs'
 const env=process.env
 if(env.LOCAL_HTTP==='1'&&env.NODE_ENV==='production')throw Error('Local HTTP is for local development only')
-const db=openDB(),handle=api(db,env)
+const db=openDB()
+const activation=activateFromSettings(db,env)
+if(activation)console.log('AI profile activation: '+JSON.stringify(activation))
+delete env.AI_ACTIVATE_CODE_DIGEST;delete env.AI_ACTIVATE_UNTIL
+const handle=api(db,env)
 const version=JSON.parse(readFileSync('out/version.json','utf8'))
 const mime={html:'text/html; charset=utf-8',js:'application/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',webp:'image/webp',png:'image/png',ttf:'font/ttf'}
 const server=createServer(async(req,res)=>{
