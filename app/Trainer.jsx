@@ -6,17 +6,19 @@ import {send} from './storage'
 import {moves,places,gear,areas} from './engine.mjs'
 import {draw,cams} from './pose'
 import CoachMemory from './CoachMemory'
+import CoachBrief from './CoachBrief'
+import {appendBrief} from './coach-brief.mjs'
 import UsagePanel from './UsagePanel'
 import {readMemory,appendCoachMemory} from './coach-memory.mjs'
 import {modelLabel} from './ai-usage.mjs'
-export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,nextPlan}){
+export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,nextPlan,brief,openSource,onCheck,onJournal,onFood,onProgress}){
  const [q,Q]=useState(initial||''),[busy,B]=useState(false),[err,ErrorText]=useState(''),[personal,Personal]=useState(true),[follow,Follow]=useState(false),[includeMemory,IncludeMemory]=useState(false)
  const history=rows.filter(x=>x.kind==='chat')
  const ctx=title+' · '+places[p.place]+' · '+p.time+' мин · '+p.gear.map(i=>gear[i]).join(', ')+'. '+(p.pain.length?'Дискомфорт '+p.pain.map(i=>areas[i]).join(', ')+'. ':'')+(p.stop?'Тренировку отменить.':!p.jumpReady?'Без прыжков.':'Только низкие прыжки при отсутствии симптомов.')
  const travelContext=p.travel?' Режим поездки: доступен только подтверждённый инвентарь; прыжки исключены.':''
  const weekContext=review&&/недел|план/.test(q.toLowerCase())?' Предварительный недельный обзор: '+review.notes.join(' ')+' Ритм: '+review.slots.map(s=>s.date+' '+s.label).join('; ')+'. Подтверждённые календарные намерения (не назначение нагрузки): '+[currentPlan,nextPlan].filter(Boolean).map(p=>p.days.join(', ')).join('; '):''
  const memory=readMemory(rows,d),baseRefs=evidence(personal?rows:[],q,d,personal?ctx+travelContext+weekContext:'')
- const memoryResult=appendCoachMemory(baseRefs,rows,d,personal&&includeMemory),refs=memoryResult.refs
+ const memoryResult=appendCoachMemory(baseRefs,rows,d,personal&&includeMemory),refs=appendBrief(memoryResult.refs,brief,personal&&/недел|план|прогресс|форм|сравни|разбер/i.test(q))
  const previous=follow&&personal&&history.length?(history[0].question+' / '+history[0].answer).slice(0,900):''
  async function ask(){
  if(!q.trim()||busy)return
@@ -25,7 +27,7 @@ export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,next
  await write([{id:crypto.randomUUID(),date:d,kind:'chat',question:q,answer:r.answer,refs,model:r.model,requested_model:r.requested_model,actual_model_reported:r.actual_model_reported,usage:r.usage}]);Q('');Follow(false);IncludeMemory(false)}
  catch{ErrorText('Не удалось получить ответ или сохранить его. Проверь подключение.')}finally{B(false)}
  }
- return <div className="layout coach"><div className="stack"><section><div className="row"><h3>Спроси тренера</h3><small>GPT-5.4</small></div>
+ return <div className="layout coach"><div className="stack"><CoachBrief brief={brief} onOpen={openSource} onCheck={onCheck} onJournal={onJournal} onFood={onFood} onProgress={onProgress}/><section><div className="row"><h3>Спроси тренера</h3><small>GPT-5.4</small></div>
  <div className="chips">{['Как улучшить касание без прыжков?','Разбери мою неделю','Сравни жим с Benchmark #001','Как перейти к чистому выходу?','Что уже получается при моём росте?'].map(x=><button key={x} onClick={()=>Q(x)}>{x}</button>)}</div>
  <textarea aria-label="Вопрос тренеру" rows={4} value={q} maxLength={1200} placeholder="Опиши вопрос, инвентарь или ощущения…" onChange={e=>Q(e.target.value)}/>
  <label className="check"><input type="checkbox" checked={personal} onChange={e=>Personal(e.target.checked)}/>Учитывать профиль и журнал</label>
@@ -34,7 +36,7 @@ export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,next
  <details><summary>Что отправится модели · {refs.length}</summary><References refs={refs}/>{previous&&<p>{previous}</p>}</details>
  <p className="fine">Вопрос и выбранный контекст уйдут через OpenRouter в модель OpenAI. Запрос платный. Фото и заметки из журнала в подборку не входят. Сохранённые предпочтения добавляются только по выбору выше. Ответ сохранится в дневнике.</p>
  <button className="primary" disabled={!q.trim()||busy||!ai} onClick={ask}><Send size={17}/>{busy?'Разбираю записи…':'Спросить'}</button>
- {!ai&&<p>Для ответов нужна связь с сервером. Проверь синхронизацию.</p>}{err&&<p className="warn">{err}</p>}</section>
+ {!ai&&<p>Ответы языковой модели недоступны без подключения ИИ к профилю. Локальный разбор выше работает без оплаты и сети.</p>}{err&&<p className="warn">{err}</p>}</section>
  {history.map(x=><section key={x.id}><small>{x.date} · {modelLabel(x)}{typeof x.usage?.total_tokens==='number'?' · '+x.usage.total_tokens+' токенов':''}{typeof x.usage?.cost==='number'?' · '+x.usage.cost.toFixed(5)+' USD':''}</small><h4>{x.question}</h4><div className="answer">{x.answer}</div><details><summary>Контекст ответа · {x.refs.length}</summary><References refs={x.refs}/></details><button className="text" onClick={()=>{if(confirm('Удалить этот вопрос и ответ?'))write([{id:x.id,date:x.date,deleted:true}])}}><Trash2 size={16}/>Удалить</button></section>)}</div>
  <div className="stack"><CoachMemory key={memory?.updated||'empty'} memory={memory} rows={rows} today={d} write={write}/><UsagePanel rows={rows} today={d}/><section className="coachGoal"><Sparkles/><h3>Сегодня</h3><p>{ctx}</p></section><section><h3>Как читать ответ</h3><p>Цифры в скобках соответствуют материалам под ответом. Проверь даты, подходы и ограничения. Тренер не меняет план автоматически.</p><p>При боли остановись. Для диагностики и возвращения к нагрузке после травмы нужен специалист.</p></section></div></div>
 }

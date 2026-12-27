@@ -21,18 +21,19 @@ export function focusPlan(rows,date,review,days,app){
   return {i,stage,lastDate:lastDate||''}
  }).filter(x=>x.stage<5).sort((a,b)=>a.lastDate.localeCompare(b.lastDate)||a.stage-b.stage)
  const seed=Math.floor(Date.parse(days[0]||date)/604800000)
- const filter=list=>list.filter(f=>required[f]==null||app.gear.includes(required[f]))
+ const gear=Array.isArray(app.gear)?app.gear:[]
+ const filter=list=>list.filter(f=>required[f]==null||gear.includes(required[f]))
  const upper=skills.find(x=>x.i!==0)
- const pool=filter(upper?family[upper.i]:[6,7,9,13,16])
- const upperFocus=pool[(seed+(upper?.stage||0))%pool.length]
+ const preferred=filter(upper?family[upper.i]:[6,7,9,13,16]),pool=preferred.length?preferred:filter([6,7,9,13,16,4])
+ const upperFocus=pool[((seed+(upper?.stage||0))%pool.length+pool.length)%pool.length]??4
  const slot2=last?.focus===upperFocus&&pool.length>1?pool.find(f=>f!==upperFocus):upperFocus
  const reason=heavy?'Две тяжёлые тренировки за неделю':review.caution?'Учтены сон, дискомфорт и недавняя нагрузка':falling?'Снижение среднего веса · без прибавки объёма':practice?'Два занятия с подходами в комфортном темпе':'Базовый объём до следующей оценки'
  return days.map((d,i)=>{
   const backToBack=i>0&&d===shiftDay(days[i-1],1)
   const light=backToBack||i>=2||(reduced&&i===1)||app.travel?.mode==='road'
   let focus=light?4:i===0?practice&&seed%2===0?0:8:slot2
-  if(!light&&app.travel)focus=app.focus??12
-  const minutes=light?20:Math.min(app.time||60,reduced?40:60)
+  if(!light&&app.travel){const travel=app.focus??12;focus=Number.isInteger(travel)&&sessions[travel]&&(required[travel]==null||gear.includes(required[travel]))?travel:4}
+  const minutes=light||focus===4?Math.min(20,app.time||20):Math.min(app.time||60,reduced?40:60)
   return {date:d,focus,minutes,label:focus===0?'База для данка':sessions[focus],reason:backToBack?'Два дня подряд · лёгкая практика':reason}
  })
 }
