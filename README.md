@@ -8,6 +8,8 @@
 
 Ветка main содержит автономную PWA. Работает на Node.js 24 с SQLite. Для разработки достаточно Git и Node.js 24.
 
+**Публичный пилот: [Форма 27](https://forma-27-production.up.railway.app/)**. Отдельный HTTPS-хост на Railway Free, постоянный диск /data. Проверка версии: [/healthz](https://forma-27-production.up.railway.app/healthz). Вход по коду даёт личный дневник; гостевые данные и прежний закрытый Sites-дневник не переносятся автоматически. Статус автодеплоя и проверки см. в RELEASE.md.
+
 ```bash
 git clone https://github.com/RagulinArtem/form_27.git
 cd form_27
