@@ -1,4 +1,5 @@
 import {issue} from './db.mjs'
+import {aiPolicy,reserveAi,settleAi,budgetSummary} from './ai-budget.mjs'
 import {createHmac,timingSafeEqual} from 'node:crypto'
 import {transfer} from './transfer.mjs'
 import {token,digest} from './db.mjs'
@@ -54,12 +55,12 @@ export function api(db,env={}){
   }
   // Reject writes from a stale tab after an account switch on another tab.
   if(headers['x-forma-profile']!==owner)return fail(409)
-  const ai=Boolean(session.ai&&coach.enabled())
+  const policy=aiPolicy(env),ai=Boolean(session.ai&&coach.enabled()&&policy.daily>0&&policy.monthly>0)
   if(method==='GET'){
    const after=u.searchParams.get('after')||''
    if(after&&!idOk(after))return fail(400)
    const rows=db.prepare('SELECT body FROM entries WHERE owner=? AND id>? ORDER BY id LIMIT 80').all(owner,after)
-   return respond({data:rows.map(x=>JSON.parse(x.body)),ai})
+   return respond({data:rows.map(x=>JSON.parse(x.body)),ai,...(session.ai?{budget:budgetSummary(db,env)}:{})})
   }
   if(method!=='POST')return fail(405)
   if(body.action==='logout'){
@@ -113,12 +114,11 @@ export function api(db,env={}){
   if(photo&&!jpeg(photo))return fail(400)
   if(['coach','estimate'].includes(body.action)){
    if(!ai)return fail(403)
-   const day=new Date().toISOString().slice(0,10)
-   const cap=Number(env.AI_LIMIT??25)
-   if(!Number.isSafeInteger(cap)||cap<1)return fail(403)
-   const result=db.prepare('INSERT INTO usage VALUES(?,?,1) ON CONFLICT(owner,day) DO UPDATE SET count=count+1 WHERE count<?').run(owner,day,cap)
-   if(!result.changes)return respond({error:'Дневной лимит ИИ исчерпан.'})
-   return respond(await coach.answer(body))
+   const ticket=reserveAi(db,owner,env,body)
+   if(!ticket.ok)return respond({error:ticket.reason})
+   const result=await coach.answer(body)
+   settleAi(db,ticket,result?.usage?.cost)
+   return respond(result)
   }
   if(!idOk(item?.id)||!dateOk(item.date)||!Number.isSafeInteger(item.updated)||item.updated<1||item.updated>Date.now()+86400000||JSON.stringify(item).length>24000||'photo' in item||'pending' in item)return fail(400)
   if(item.kind==='recovery'&&!item.deleted&&(!isRecoveryRecord(item)||photo||item.image))return fail(400)

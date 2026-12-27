@@ -12,7 +12,7 @@ async function answer(o:any){
  const content:any[]=[{type:'text',text:food?text||'Блюдо на фото':JSON.stringify({question:text,sources:o.refs,previous:String(o.previous||'').slice(0,900)})}]
  if(food&&o.photo)content.push({type:'image_url',image_url:{url:o.photo}})
  try{
- const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.OPENROUTER_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:'system',content:food?mealPrompt:prompt},{role:'user',content}],max_tokens:food?2000:1250,reasoning:{effort:'none'},provider:{zdr:true,data_collection:'deny'},...(food?{response_format:{type:'json_object'}}:{})})})
+ const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.OPENROUTER_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify({model,messages:[{role:'system',content:food?mealPrompt:prompt},{role:'user',content}],max_tokens:food?2000:1250,reasoning:{effort:'none'},provider:{zdr:true,data_collection:'deny',max_price:{prompt:5,completion:30,request:0,image:0.05},allow_fallbacks:false},...(food?{response_format:{type:'json_object'}}:{})})})
  if(!r.ok)return {error:({401:'Проверь ключ OpenRouter.',402:'Нет баланса OpenRouter.',429:'Лимит запросов.'} as any)[r.status]||'Нет ответа провайдера. Попробуй позже.'}
  const data:any=await r.json(),result=data.choices?.[0]?.message?.content
  if(!result||typeof result!=='string')throw Error()

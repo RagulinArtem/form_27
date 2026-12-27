@@ -12,7 +12,7 @@ import {appendGoals} from './season-goals.mjs'
 import UsagePanel from './UsagePanel'
 import {readMemory,appendCoachMemory} from './coach-memory.mjs'
 import {modelLabel} from './ai-usage.mjs'
-export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,nextPlan,brief,season,seasonProgress,openSource,onCheck,onJournal,onFood,onProgress}){
+export function Trainer({d,p,rows,ai,budget,title,write,initial,review,currentPlan,nextPlan,brief,season,seasonProgress,openSource,onCheck,onJournal,onFood,onProgress}){
  const [q,Q]=useState(initial||''),[busy,B]=useState(false),[err,ErrorText]=useState(''),[personal,Personal]=useState(true),[follow,Follow]=useState(false),[includeMemory,IncludeMemory]=useState(false)
  const history=rows.filter(x=>x.kind==='chat')
  const ctx=title+' · '+places[p.place]+' · '+p.time+' мин · '+p.gear.map(i=>gear[i]).join(', ')+'. '+(p.pain.length?'Дискомфорт '+p.pain.map(i=>areas[i]).join(', ')+'. ':'')+(p.stop?'Тренировку отменить.':!p.jumpReady?'Без прыжков.':'Только низкие прыжки при отсутствии симптомов.')
@@ -39,7 +39,7 @@ export function Trainer({d,p,rows,ai,title,write,initial,review,currentPlan,next
  <button className="primary" disabled={!q.trim()||busy||!ai} onClick={ask}><Send size={17}/>{busy?'Разбираю записи…':'Спросить'}</button>
  {!ai&&<p>Ответы языковой модели недоступны без подключения ИИ к профилю. Локальный разбор выше работает без оплаты и сети.</p>}{err&&<p className="warn">{err}</p>}</section>
  {history.map(x=><section key={x.id}><small>{x.date} · {modelLabel(x)}{typeof x.usage?.total_tokens==='number'?' · '+x.usage.total_tokens+' токенов':''}{typeof x.usage?.cost==='number'?' · '+x.usage.cost.toFixed(5)+' USD':''}</small><h4>{x.question}</h4><div className="answer">{x.answer}</div><details><summary>Контекст ответа · {x.refs.length}</summary><References refs={x.refs}/></details><button className="text" onClick={()=>{if(confirm('Удалить этот вопрос и ответ?'))write([{id:x.id,date:x.date,deleted:true}])}}><Trash2 size={16}/>Удалить</button></section>)}</div>
- <div className="stack"><CoachMemory key={memory?.updated||'empty'} memory={memory} rows={rows} today={d} write={write}/><UsagePanel rows={rows} today={d}/><section className="coachGoal"><Sparkles/><h3>Сегодня</h3><p>{ctx}</p></section><section><h3>Как читать ответ</h3><p>Цифры в скобках соответствуют материалам под ответом. Проверь даты, подходы и ограничения. Тренер не меняет план автоматически.</p><p>При боли остановись. Для диагностики и возвращения к нагрузке после травмы нужен специалист.</p></section></div></div>
+ <div className="stack"><CoachMemory key={memory?.updated||'empty'} memory={memory} rows={rows} today={d} write={write}/><UsagePanel rows={rows} today={d} budget={budget}/><section className="coachGoal"><Sparkles/><h3>Сегодня</h3><p>{ctx}</p></section><section><h3>Как читать ответ</h3><p>Цифры в скобках соответствуют материалам под ответом. Проверь даты, подходы и ограничения. Тренер не меняет план автоматически.</p><p>При боли остановись. Для диагностики и возвращения к нагрузке после травмы нужен специалист.</p></section></div></div>
 }
 function References({refs}){return <div className="refs">{refs.map(x=><div key={x.id}><b>[{x.id}] {x.title}</b><p>{x.text}</p>{x.url&&<a href={x.url} target="_blank" rel="noreferrer">Первоисточник</a>}</div>)}</div>}
 const phases={
