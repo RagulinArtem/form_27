@@ -1,6 +1,7 @@
 'use client'
 import React,{useState} from 'react'
-import {CheckCircle2,CalendarDays,Flame} from 'lucide-react'
+import {CheckCircle2,CalendarDays,HeartPulse} from 'lucide-react'
+import {recoveryMethods,recoveryLabel} from './recovery.mjs'
 import {foodDayState,confirmFoodDay,clearFoodDay,recoveryReview} from './recovery-review.mjs'
 const fmt=(n,d=1)=>n===null||n===undefined?'—':n.toLocaleString('ru-RU',{maximumFractionDigits:d})
 const dt=s=>new Date(s+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})
@@ -23,7 +24,7 @@ export default function RecoveryOverview({rows,today,onFood,onOpen,onMeasure,onR
  return <section className="progress-review"><div className="row flex"><h3><CalendarDays size={18}/> Восстановление, тренировки и питание</h3><button type="button" onClick={()=>onMeasure(today)}>Добавить замер</button></div>
  <p>Последние 7 дней рядом с предыдущими 7. Пустые дни неизвестны. Средние только по трём и более записанным дням; по питанию только по подтверждённым полным дням.</p>
  <div className="report-metrics"><div><b>{m.sessions} / {prior.sessions}</b><small>Записей тренировок · сейчас / раньше</small></div><div><b>{m.foodCompleteDays}/7</b><small>Дней питания подтверждено · {m.foodLoggedDays} с записями</small></div><div><b>{m.discomfortDays}/{m.observedDays}</b><small>Дней с дискомфортом / с отметками</small></div><div><b>{m.sleep.days}/7</b><small>Дней с замерами сна</small></div></div>
- <div className="row flex"><h4><Flame size={16}/> Баня / сауна</h4><button type="button" onClick={()=>onRecovery(today)}>Записать баню</button></div><div className="line"><span>Посещения · сейчас / раньше<small>Только фактические записи, отдельно от тренировок</small></span><b>{m.saunaSessions} / {prior.saunaSessions}</b></div><div className="line"><span>Минуты · сейчас / раньше</span><b>{fmt(m.saunaMinutes)} / {fmt(prior.saunaMinutes)}</b></div>
+ <div className="row flex"><h4><HeartPulse size={16}/> Отдых и восстановление</h4><button type="button" onClick={()=>onRecovery(today)}>Записать отдых</button></div>{Object.keys(recoveryMethods).map(method=><div className="line" key={method}><span>{recoveryLabel(method)}<small>{m.recovery[method].sessions} / {prior.recovery[method].sessions} зап. · сейчас / раньше</small></span><b>{method==='rest'?'—':fmt(m.recovery[method].minutes)+' / '+fmt(prior.recovery[method].minutes)+' мин'}</b></div>)}
  <h4>Две недели · средние по имеющимся записям</h4>
  {metrics.map(([label,key,unit])=><div key={key} className="line"><span>{label}<small>{m[key].days} / {prior[key].days} дней с данными</small></span><div style={{textAlign:'right'}}><b>{fmt(m[key].value,key==='weight'?2:1)} / {fmt(prior[key].value,key==='weight'?2:1)} {unit}</b><small>Разница: {fmtDelta(r.delta[key],unit)}</small></div></div>)}
  <small>Это сравнение дневников, не причинная связь, не оценка дефицита калорий и не диагноз восстановления. Цели и нагрузка не меняются автоматически.</small>
@@ -31,7 +32,7 @@ export default function RecoveryOverview({rows,today,onFood,onOpen,onMeasure,onR
  {r.days.map(d=><details key={d.date} style={{padding:'8px 0'}}><summary>{dt(d.date)} · {d.sessions?d.sessions+' тренировок':'нет записей тренировок'} · сон {d.sleep.value===null?'—':fmt(d.sleep.value)+' ч'} · питание {foodLabel[d.food.state].toLowerCase()}</summary>
  <p>Записано: {fmt(d.food.totals.kcal.value)} ккал · {fmt(d.food.totals.p.value)} г белка.{!d.food.complete?' Дневник не подтверждён.':''}</p>
  <p>Длительность: {d.minutes===null?'—':fmt(d.minutes)+' мин'} ({d.knownMinutes}/{d.sessions} записей). Максимальный записанный RPE: {fmt(d.maxRpe)}. {d.discomfort==='reported'?'Дискомфорт отмечен.':d.discomfort==='not-reported'?'В имеющихся отметках дискомфорт не указан.':'Нет отметки дискомфорта.'}</p>
- <p>Баня / сауна: {d.sauna.sessions?d.sauna.sessions+' зап. · '+fmt(d.sauna.minutes)+' мин':'нет записей'}.</p>
- <div className="actions flex">{d.sauna.ids.map((id,i)=><button type="button" key={id} onClick={()=>openId(id)}>Баня {i+1}</button>)}<button type="button" onClick={()=>onRecovery(d.date)}>Записать баню</button><button type="button" onClick={()=>onFood(d.date)}>Дневник питания</button>{d.sleep.id?<button type="button" onClick={()=>openId(d.sleep.id)}>Замер сна</button>:<button type="button" onClick={()=>onMeasure(d.date)}>Добавить замер</button>}{d.activityIds.slice(0,4).map((id,i)=><button type="button" key={id} onClick={()=>openId(id)}>Тренировка {i+1}</button>)}</div></details>)}
+ <p>Отдых: {Object.entries(d.recovery).filter(([,r])=>r.sessions).map(([method,r])=>recoveryLabel(method)+(r.minutes?' · '+fmt(r.minutes)+' мин':'')).join(' / ')||'нет записей'}.</p>
+ <div className="actions flex">{Object.entries(d.recovery).flatMap(([method,r])=>r.ids.map((id,i)=><button type="button" key={id} onClick={()=>openId(id)}>{recoveryLabel(method)} {i+1}</button>))}<button type="button" onClick={()=>onRecovery(d.date)}>Записать отдых</button><button type="button" onClick={()=>onFood(d.date)}>Дневник питания</button>{d.sleep.id?<button type="button" onClick={()=>openId(d.sleep.id)}>Замер сна</button>:<button type="button" onClick={()=>onMeasure(d.date)}>Добавить замер</button>}{d.activityIds.slice(0,4).map((id,i)=><button type="button" key={id} onClick={()=>openId(id)}>Тренировка {i+1}</button>)}</div></details>)}
  </section>
 }

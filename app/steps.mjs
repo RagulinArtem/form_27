@@ -26,6 +26,34 @@ export function shortcut(hash,today){
  const a=hash.match(/^#steps=(\d{4}-\d\d-\d\d),(\d{1,6})$/)
  return a&&valid(a[1],today)?{date:a[1],steps:+a[2]}:null
 }
+export function healthShortcut(hash,today){
+ const old=shortcut(hash,today);if(old)return old
+ const a=hash.match(/^#health=(\d{4}-\d\d-\d\d),(\d{1,6}|-),(\d{1,4}|-)$/)
+ if(!a||!valid(a[1],today)||a[2]==='-'&&a[3]==='-')return null
+ const sleepMinutes=a[3]==='-'?null:Number(a[3])
+ if(sleepMinutes!==null&&(sleepMinutes<6||sleepMinutes>1440))return null
+ return {date:a[1],...(a[2]==='-'?{}:{steps:Number(a[2])}),...(sleepMinutes===null?{}:{sleepMinutes})}
+}
+// Explicit daily totals only. Keep the date supplied by the device; never
+// combine rolling timestamps, cross-source steps, or overwrite manual sleep.
+// Repeat imports update the same ID only when the value changes.
+export function healthImport(record,rows,today){
+ if(!record||!valid(record.date,today))throw Error('Проверь дату итогов.')
+ const {date,steps,sleepMinutes}=record,items=[]
+ if(steps!==undefined){
+  if(!Number.isInteger(steps)||steps<0||steps>999999)throw Error('Проверь шаги.')
+  const id='steps-'+date
+  if(!rows.some(r=>r.id===id&&!r.deleted&&r.steps===steps))items.push({id,date,kind:'steps',steps})
+ }
+ let manualSleep=false
+ if(sleepMinutes!==undefined){
+  if(!Number.isInteger(sleepMinutes)||sleepMinutes<6||sleepMinutes>1440)throw Error('Проверь минуты сна.')
+  const id='apple-sleep-'+date,sleep=Number((sleepMinutes/60).toFixed(2))
+  manualSleep=rows.some(r=>r.id!==id&&!r.deleted&&r.kind==='measure'&&r.date===date&&Number(r.sleep)>0)
+  if(!manualSleep&&!rows.some(r=>r.id===id&&!r.deleted&&r.sleep===sleep))items.push({id,date,kind:'measure',sleep,source:'apple-health-shortcut',note:'Apple Health · дневной итог сна'})
+ }
+ return {items,manualSleep}
+}
 const kinds={Running:'Бег',Basketball:'Баскетбол',Boxing:'Бокс',Swimming:'Плавание',Walking:'Ходьба',Cycling:'Велосипед',TraditionalStrengthTraining:'Силовая',FunctionalStrengthTraining:'Силовая',Hiking:'Ходьба',Gymnastics:'Акробатика'}
 export async function parseSteps(file,today,workouts=new Map()){
  if(/\.csv$/i.test(file.name)){
