@@ -1,4 +1,5 @@
 import {issue} from './db.mjs'
+import {createHmac,timingSafeEqual} from 'node:crypto'
 import {transfer} from './transfer.mjs'
 import {token,digest} from './db.mjs'
 import {makeCoach} from '../app/coach-core.ts'
@@ -7,6 +8,10 @@ const idOk=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s)
 const dateOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 const jpeg=s=>typeof s==='string'&&s.length<=1600000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(s)
 const ttl=30*86400
+const rotationTTL=10*60*1000
+const codeOk=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{43}$/.test(s)
+const proofFor=(sid,owner,code,expires)=>createHmac('sha256',sid).update(JSON.stringify([owner,code,expires,'rotate-27-v1'])).digest('hex')
+const proofOk=(a,b)=>typeof a==='string'&&/^[0-9a-f]{64}$/.test(a)&&timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'))
 export function api(db,env={}){
  const coach=makeCoach(env)
  const secure=env.LOCAL_HTTP!=='1',name=secure?'__Host-f27':'dev-f27'
@@ -59,6 +64,29 @@ export function api(db,env={}){
   if(body.action==='logout'){
    db.prepare('DELETE FROM sessions WHERE digest=?').run(digest(raw))
    return respond({ok:true},200,{'set-cookie':cookie('',0)})
+  }
+  if(['rotate-prepare','rotate-commit'].includes(body.action)){
+   const current=body.current
+   const old=codeOk(current)&&db.prepare('SELECT owner FROM codes WHERE digest=?').get(digest(current))
+   if(old?.owner!==owner)return fail(401)
+   if(body.action==='rotate-prepare'){
+    // A prepared code does not grant access until explicitly committed.
+    const code=token(),expires=Date.now()+rotationTTL,proof=proofFor(raw,owner,code,expires)
+    return respond({code,expires,proof})
+   }
+   const {code,expires,proof}=body
+   if(!codeOk(code)||code===current||!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+rotationTTL||!proofOk(proof,proofFor(raw,owner,code,expires)))return fail(400)
+   db.exec('BEGIN IMMEDIATE')
+   try{
+    // Reject a concurrent change, including rotation from another device.
+    if(db.prepare('SELECT owner FROM codes WHERE digest=?').get(digest(current))?.owner!==owner||db.prepare('SELECT owner FROM sessions WHERE digest=? AND expires>?').get(digest(raw),Date.now())?.owner!==owner){db.exec('ROLLBACK');return fail(409)}
+    if(db.prepare('SELECT 1 FROM codes WHERE digest=?').get(digest(code))){db.exec('ROLLBACK');return fail(409)}
+    db.prepare('DELETE FROM codes WHERE owner=?').run(owner)
+    db.prepare('INSERT INTO codes VALUES(?,?)').run(digest(code),owner)
+    db.prepare('DELETE FROM sessions WHERE owner=? AND digest<>?').run(owner,digest(raw))
+    db.exec('COMMIT')
+   }catch(error){db.exec('ROLLBACK');throw error}
+   return respond({ok:true})
   }
   if(body.action==='init')return respond({ok:true})
   if(body.action==='import'){
