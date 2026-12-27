@@ -14,6 +14,7 @@ cd form_27
 npm ci
 npm test
 npm run build:app
+npm run smoke:app
 LOCAL_HTTP=1 npm run start:app
 ```
 
