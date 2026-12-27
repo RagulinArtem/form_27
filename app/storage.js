@@ -18,16 +18,16 @@ export function journal(uid){
  if(!r.item)throw Error()
  if((await io('get',item.id))?.updated===item.updated)await io('put',r.item)
  }
- let after='',ai=false
+ let after='',ai=false,budget=null
  do{let r=await fetch('/api/log?after='+encodeURIComponent(after),{cache:'no-store',headers:profileHeaders()})
  if(!r.ok)throw Error()
  let out=await r.json()
- ai=out.ai
+ ai=out.ai;budget=out.budget??null
  for(let a of out.data){let old=await io('get',a.id);if(!old||(!old.pending&&old.updated<a.updated))await io('put',a)}
  after=out.data.length===80?out.data.at(-1).id:''
  }while(after)
  if(full)throw Object.assign(Error(),{status:413})
- return ai}}
+ return {ai,budget}}}
 }
 export async function send(v){const r=await fetch('/api/log',{method:'POST',headers:{...profileHeaders(),'Content-Type':'application/json','x-forma':'27'},body:JSON.stringify(v)});if(!r.ok)throw Object.assign(Error(),{status:r.status});return r.json()}
 export async function photoData(file){
