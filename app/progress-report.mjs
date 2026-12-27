@@ -1,4 +1,5 @@
 import {validDay,shiftDay} from './week-plan.mjs'
+import {saunaSummary,isSaunaRecord} from './recovery.mjs'
 export function latestRows(rows,today){
  if(!validDay(today))throw new TypeError('Invalid report date')
  const map=new Map(),anonymous=[]
@@ -37,7 +38,7 @@ export function periodReport(rows,today,mode='month',offset=0){
  for(const x of activities){const sport=typeof x.sport==='string'&&x.sport.trim()?x.sport.trim().slice(0,80):'Не указан';const row=groups.get(sport)||{sport,sessions:0,known:0,minutes:0};row.sessions++;const duration=number(x.min,1,1440);if(duration!==null){row.known++;row.minutes+=duration}groups.set(sport,row)}
  const dayCount=Math.round((Date.parse(range.end)-Date.parse(range.start))/dayMillis)+1
  const dailyWeight=averageDaily(inside,'measure','weight',1,500,3),dailySleep=averageDaily(inside,'measure','sleep',0.1,24,3),steps=averageDaily(inside,'steps','steps',0,1000000)
- return {...range,days:dayCount,sessions:activities.length,activeDays:new Set(activities.map(x=>x.date)).size,recordedDays:new Set(inside.filter(x=>['activity','measure','skill','steps','meal','knee'].includes(x.kind)).map(x=>x.date)).size,knownMinutes:durations.length,minutes:durations.length?durations.reduce((s,n)=>s+n,0):null,knownRpe:rpes.length,load:rpes.length?rpes.reduce((s,x)=>s+x.min*x.rpe,0):null,steps,weight:dailyWeight,sleep:dailySleep,sports:[...groups.values()].sort((a,b)=>b.sessions-a.sessions||a.sport.localeCompare(b.sport))}
+ return {...range,days:dayCount,sauna:saunaSummary(inside),sessions:activities.length,activeDays:new Set(activities.map(x=>x.date)).size,recordedDays:new Set(inside.filter(x=>['activity','measure','skill','steps','meal','knee'].includes(x.kind)||isSaunaRecord(x)).map(x=>x.date)).size,knownMinutes:durations.length,minutes:durations.length?durations.reduce((s,n)=>s+n,0):null,knownRpe:rpes.length,load:rpes.length?rpes.reduce((s,x)=>s+x.min*x.rpe,0):null,steps,weight:dailyWeight,sleep:dailySleep,sports:[...groups.values()].sort((a,b)=>b.sessions-a.sessions||a.sport.localeCompare(b.sport))}
 }
 // All metrics are records of actual logged results, not estimates or test prescriptions.
 export function personalRecords(rows,today,moves,skills,range=null){

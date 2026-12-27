@@ -51,6 +51,23 @@ test('Two codes for one profile, durable restart, stale writes and private photo
  assert.equal((await b({item})).data.item.deleted,true)
  assert.equal((await b({item:{...item,updated:Date.now()+100000000}})).status,400)
 })
+test('Recovery entry syncs across same-profile sessions, survives restart, and imports separately',async t=>{
+ const h=setup(t),a=await h.login(h.issue('shared')),b=await h.login(h.issue('shared')),c=await h.login(h.issue('other'))
+ const recovery={kind:'recovery',method:'sauna',id:'sauna',date:'2026-03-02',updated:100,min:20,comment:'synthetic'}
+ assert.equal((await a({item:{...recovery,min:0}})).status,400)
+ assert.equal((await a({item:recovery,photo:'data:image/jpeg;base64,/9j/AA=='})).status,400)
+ assert.deepEqual((await a({item:{...recovery,rpe:9,km:5}})).data.item,recovery)
+ h.restart()
+ assert.deepEqual((await b()).data.data,[recovery]);assert.deepEqual((await c()).data.data,[])
+ assert.equal((await b({item:{...recovery,min:25,updated:101}})).status,200)
+ assert.equal((await a()).data.data[0].min,25)
+ assert.equal((await c({action:'import',rows:[recovery]})).data.added,1)
+ assert.equal((await c({action:'import',rows:[recovery]})).data.added,0)
+ assert.equal((await c()).data.data[0].min,20)
+ assert.equal((await a({item:{id:'sauna',date:recovery.date,updated:102,deleted:true}})).status,200)
+ assert.equal((await b()).data.data[0].deleted,true)
+ assert.equal((await c()).data.data[0].min,20)
+})
 test('Import drops photos, malformed dates and duplicates, never overwrites, paginates',async t=>{
  const h=setup(t),a=await h.login(h.issue('test'))
  await a({item})

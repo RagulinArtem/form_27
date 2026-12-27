@@ -1,5 +1,6 @@
 import {latestRows} from './progress-report.mjs'
 import {validDay,shiftDay} from './week-plan.mjs'
+import {saunaSummary} from './recovery.mjs'
 const keys=['kcal','p','f','c']
 const max={kcal:50000,p:5000,f:5000,c:5000}
 function value(v,min,limit){
@@ -48,7 +49,7 @@ function oneDay(all,date){
  const mins=acts.map(r=>value(r.min,1,1440)).filter(x=>x!==null),rpes=acts.map(r=>value(r.rpe,1,10)).filter(x=>x!==null)
  const discomfort=acts.some(r=>Array.isArray(r.aches)&&r.aches.length>0)||checks.some(r=>r.level>0||r.worse===true)
  const observed=acts.some(r=>Array.isArray(r.aches))||checks.some(r=>Number.isInteger(r.level)&&r.level>=0&&r.level<=2)
- return {date,food:dayFood(all,date),sessions:acts.length,minutes:mins.length?mins.reduce((a,b)=>a+b,0):null,knownMinutes:mins.length,maxRpe:rpes.length?Math.max(...rpes):null,knownRpe:rpes.length,sleep:lastNumber(measures,'sleep',0.1,24),weight:lastNumber(measures,'weight',1,500),discomfort:discomfort?'reported':observed?'not-reported':'unknown',activityIds:acts.map(r=>r.id).filter(Boolean)}
+ return {date,food:dayFood(all,date),sauna:saunaSummary(items),sessions:acts.length,minutes:mins.length?mins.reduce((a,b)=>a+b,0):null,knownMinutes:mins.length,maxRpe:rpes.length?Math.max(...rpes):null,knownRpe:rpes.length,sleep:lastNumber(measures,'sleep',0.1,24),weight:lastNumber(measures,'weight',1,500),discomfort:discomfort?'reported':observed?'not-reported':'unknown',activityIds:acts.map(r=>r.id).filter(Boolean)}
 }
 function period(days){
  const confirmed=days.filter(d=>d.food.complete)
@@ -56,6 +57,7 @@ function period(days){
  return {foodLoggedDays:days.filter(d=>d.food.meals>0).length,foodCompleteDays:confirmed.length,
   kcal:average(confirmed.map(d=>d.food.totals.kcal.value)),protein:average(confirmed.map(d=>d.food.totals.p.value)),
   sleep:average(days.map(d=>d.sleep.value).filter(x=>x!==null)),weight:average(days.map(d=>d.weight.value).filter(x=>x!==null)),
+  saunaSessions:days.reduce((s,d)=>s+d.sauna.sessions,0),saunaMinutes:days.some(d=>d.sauna.sessions)?days.reduce((s,d)=>s+(d.sauna.minutes||0),0):null,
   sessions:days.reduce((s,d)=>s+d.sessions,0),activeDays:days.filter(d=>d.sessions>0).length,discomfortDays:days.filter(d=>d.discomfort==='reported').length,observedDays:days.filter(d=>d.discomfort!=='unknown').length}
 }
 export function recoveryReview(rows,today){
