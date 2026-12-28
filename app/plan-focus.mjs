@@ -1,5 +1,5 @@
 import {required} from './training.mjs'
-import {defaults,sessions,plan,moves,skills as names} from './engine.mjs'
+import {defaults,sessions,plan,moves,skills as names,priorSets} from './engine.mjs'
 import {shiftDay} from './week-plan.mjs'
 import {latestRows} from './progress-report.mjs'
 // A calendar entry is only a focus and a time ceiling. Daily readiness still wins.
@@ -29,18 +29,23 @@ export function focusPlan(rows,date,review,days,app){
  const preferred=filter(upper?family[upper.i]:[6,7,9,13,16]),pool=preferred.length?preferred:filter([6,7,9,13,16,4])
  const upperFocus=pool[((seed+(upper?.stage||0))%pool.length+pool.length)%pool.length]??4
  const slot2=last?.focus===upperFocus&&pool.length>1?pool.find(f=>f!==upperFocus):upperFocus
+ const chest=priorSets(sessions7,7),back=priorSets(sessions7,6)
+ const balance=app.place===0&&!app.travel&&!upper?.priority&&gear.some(id=>[0,1,2,7,13].includes(id))
+ const underused=chest===back?(seed%2===0?7:6):chest<back?7:6
  const reason=heavy?'Две тяжёлые тренировки за неделю':review.caution?'Учтены сон, дискомфорт и недавняя нагрузка':falling?'Снижение среднего веса · без прибавки объёма':practice?'Два занятия с подходами в комфортном темпе':'Базовый объём до следующей оценки'
  return days.map((d,i)=>{
   const backToBack=i>0&&d===shiftDay(days[i-1],1)
   const light=backToBack||i>=2||(reduced&&i===1)||app.travel?.mode==='road'
   const firstUpper=upperFirst||(!skills.some(s=>s.priority)&&days.length===1&&seed%2!==0)
   const isUpper=i===0?firstUpper:!firstUpper
-  let focus=light?4:isUpper?slot2:practice&&seed%2===0?0:8
+  let focus=light?4:isUpper?(balance?underused:slot2):practice&&seed%2===0?0:8
   if(!light&&app.travel){const travel=app.focus??12;focus=Number.isInteger(travel)&&sessions[travel]&&(required[travel]==null||gear.includes(required[travel]))?travel:4}
-  const minutes=light||focus===4?Math.min(20,app.time||20):Math.min(app.time||60,reduced?40:60)
+  const knownSets=priorSets(sessions7,focus)
+  const trim=[6,7,8].includes(focus)&&(knownSets>=6||reduced)
+  const minutes=light||focus===4?Math.min(20,app.time||20):Math.min(app.time||60,trim||reduced?40:60)
   const goal=isUpper?upper:skills.find(s=>s.i===0)
   const target=goal?.priority&&focus!==4&&!app.travel?'Цель «'+names[goal.skill][0]+'» · ступень '+goal.target:''
-  return {date:d,focus,minutes,target,label:focus===0?'База для данка':sessions[focus],reason:backToBack?'Два дня подряд · лёгкая практика':reason}
+  return {date:d,focus,minutes,target,reduced:trim,label:focus===0?'База для данка':sessions[focus],reason:backToBack?'Два дня подряд · лёгкая практика':balance&&isUpper&&!light?reason+' · за 7 дней, отмеченные подходы на грудь '+chest+', на спину '+back:reason}
  })
 }
 
@@ -49,7 +54,7 @@ export function previewDays(slots,p,checked){
  return slots.map(slot=>{
   const easy=!checked||p.energy===0||p.recent||p.pain.length>0||slot.focus===4
   const time=p.stop?0:easy?Math.min(slot.minutes,20):slot.minutes
-  const ids=p.stop?[]:plan({...p,time,easy,focus:easy?4:slot.focus,wall:false,jumpReady:false,approach:false})
+  const ids=p.stop?[]:plan({...p,time,easy,reduced:slot.reduced,focus:easy?4:slot.focus,wall:false,jumpReady:false,approach:false})
   const notice=p.stop?'Отдых до повторной оценки':!checked?'До проверки самочувствия доступен лёгкий вариант':easy&&slot.focus!==4?'С учётом восстановления доступен лёгкий вариант':''
   return {...slot,notice,time,exercises:ids.map(i=>moves[i].name)}
  })
