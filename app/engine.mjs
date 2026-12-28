@@ -1,7 +1,7 @@
 import {extras,routines,required} from './training.mjs'
 export const places=['Зал','Дом','Турники','Площадка']
-export const gear=['Турник','Гантели','Скамья и штанга','Стена и мат','Кольцо','Резинка','Брусья','Нижний блок','Устойчивый стул','Баскетбольный мяч']
-export const kits=[[0,1,2,5,6,7],[],[0,6],[4]]
+export const gear=['Турник','Гантели','Скамья и штанга','Стена и мат','Кольцо','Резинка','Брусья','Нижний блок','Устойчивый стул','Баскетбольный мяч','Сведение и разведение ног','Жим ногами','Сгибание ног','Верхний блок','Грудной жим','Бабочка для груди']
+export const kits=[[0,1,2,5,6,7,10,11,12,13,14,15],[],[0,6],[4]]
 export const sports=['Калистеника','Силовая','Бег','Баскетбол','Бокс','Акробатика','Плавание','Велосипед','Ходьба','Восстановление','Другое']
 export const skills=[
  ['Данк','см','Начало',['Касание кольца','Касание на 5 см выше','Данк теннисным мячом','Данк мини-мячом','Данк мячом №7'],'Измеряй касание с разбега от пола одной рукой в одной обуви. Если нет кольца, используй безопасную мишень на свободной площадке. Прибавка в 5 см не гарантирует данк.'],
@@ -54,9 +54,9 @@ const db=[
 ['legs','Вставание со стула','1 × 6–8',8,'345','Высокий стул у стены. Вставай без рывка. Медленно садись. При боли остановись.','chair'],
 ['legs','Неглубокий присед','1 × 6–8',-1,'345','Без веса, рядом с опорой. Только комфортная глубина. Колени по линии стоп.','air'],
 ['test','Взрывные отжимания','пауза',-1,'0125','Не выполнять при дискомфорте кистей.'],
-['test','Наклонный жим гантелей','2 × 6–8',1,'0125','Спина на скамье, кисти над локтями.'],
+['push','Наклонный жим гантелей','2 × 6–8',1,'0125','Спина на скамье, кисти над локтями.'],
 ['arms','Сгибание рук с гантелями','2 × 8–10',1,'0125','Локти близко к корпусу. Без раскачки.','curl'],
-['test','Сведение рук в тренажёре','2 × 8–10',-1,'012','Не уводи руки глубоко назад.'],
+['push','Сведение рук в тренажёре','2 × 8–10',15,'012','Не уводи руки глубоко назад.'],
 ['arms','Молотковые сгибания','2 × 8–10',1,'0125','Кисти нейтрально.'],
 ['test','Удержание ног в висе','2 × 10 с',0,'0125','Прямые ноги, без маха.'],
 ['test','L-sit на брусьях','2 × 10 с',6,'0125','Опора только при полном комфорте кистей.'],
@@ -82,14 +82,39 @@ export function options(group,p){
  if(p.stop||group==='test')return []
  if(p.easy||p.pain.length||p.recent)arr=arr.filter(x=>['easy','mob'].includes(x.group)||x.id===20||x.id===45)
  arr=arr.filter(x=>![22,24,37].includes(x.id))
+ arr=arr.filter(x=>![38,91,100].includes(x.id)||p.gear.includes(2))
+ if(!p.trained)arr=arr.filter(x=>![91,92,94].includes(x.id))
  if(group==='jump')arr=arr.filter(x=>!p.travel&&p.jumpReady&&(x.id!==1||p.approach))
  if(!p.clear)arr=arr.filter(x=>!x.risk.includes('3'))
  if(!p.trained)arr=arr.filter(x=>![3,4,5,6,8].includes(x.id))
  return arr
 }
+// Rank by training role first. Alternatives must still pass every readiness and kit filter.
+const strengthSlots={
+ 7:[[12,96,53,11],[38,53,56,13],[40,99,11,55],[97,72,73,74],[64,28,62],[44,20,45]],
+ 6:[[14,95,57,17,18],[15,100,16,59,60],[98,16,17,58,62],[29,64,61,63],[39,41,70,69,71],[20,44,45]],
+ 8:[[92,3,4,36,35],[6,94,7,78],[90,93,76,75],[9,10],[20,44,45],[81,80]]
+}
+export const focusSets=(focus,move)=>focus===7?move?.group==='push':focus===6?['pull','bar'].includes(move?.group):focus===8?['legs','hinge','hips','calf'].includes(move?.group):false
+export function priorSets(rows,focus){
+ return rows.reduce((n,r)=>n+(r.work||[]).reduce((k,x)=>k+(x.done&&focusSets(focus,moves[x.id])?(x.sets||[]).filter(s=>s.done&&+s.n>0).length:0),0),0)
+}
+export function strengthPlan(p){
+ const allowed=new Set([...new Set(moves.map(m=>m.group))].flatMap(g=>options(g,p)).map(m=>m.id))
+ const result=[]
+ for(const [index,slot] of strengthSlots[p.focus].entries()){
+  const choices=slot.filter(id=>allowed.has(id)&&!result.includes(id))
+  if(!choices.length)continue
+  const rotate=index!==0&&p.variant&&choices.length>1
+  const pick=choices[rotate?p.variant%Math.min(choices.length,2):0]
+  result.push(pick)
+ }
+ return result.slice(0,p.time<=20?3:p.time<=40?5:6)
+}
 export function plan(p){
  const limited=p.easy||p.pain.length||p.recent
  const focus=limited?4:required[p.focus]!=null&&!p.gear.includes(required[p.focus])?12:p.focus
+ if(strengthSlots[focus])return strengthPlan(p)
  let groups=patterns[focus]||patterns[4]
  if(!limited&&p.focus===0&&!p.clear)groups=['pull','push','core','shoulder']
  return groups.map(g=>{
