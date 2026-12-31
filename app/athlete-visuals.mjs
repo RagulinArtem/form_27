@@ -14,8 +14,8 @@ export function categoryFor(plan,draft){
  if(plan?.stop)return byId('recovery')
  const config=draft?.config||plan||{},focus=Number.isInteger(draft?.focus)?draft.focus:config.focus
  if(config.stop||config.easy||focus===4||focus===10||config.travel?.mode==='road')return byId('recovery')
- if(focus===0)return byId(config.jumpReady?'explosive':'strength')
- if([1,2,3,5,9,17].includes(focus))return byId('control')
+ if(focus===0||focus===26)return byId(config.jumpReady?'explosive':'strength')
+ if([1,2,3,5,9,17,19,25].includes(focus))return byId('control')
  if(focus===14)return byId('endurance')
  if(focus===15)return byId('combat')
  return byId('strength')

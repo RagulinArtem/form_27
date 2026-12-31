@@ -12,7 +12,7 @@ export function prescription(id,p={},position=0){
  }
  return {id,count,dose:m.dose.replace(/^\d+ ×/,count+' ×')}
 }
-export const plannedEntry=({id,count,dose})=>({id,done:false,unit:setUnit(moves[id]),dose,sets:Array.from({length:count},()=>({}))})
+export const plannedEntry=({id,count,dose,pair,order,rest,phase})=>({id,done:false,unit:setUnit(moves[id]),dose,...(pair?{pair,order}:{}),...(rest!=null?{rest}:{}),...(phase?{phase}:{}),sets:Array.from({length:count},()=>({}))})
 export const performed=id=>({id,done:true,unit:setUnit(moves[id]),sets:[],recordOnly:true})
 export function appendPerformed(work,ids){
  const result=work.map(x=>({...x}))
@@ -31,7 +31,7 @@ export function readAddition(hash,today){
  return ids.length<=12&&ids.every(id=>moves[id])?{date:m[1],ids}:null
 }
 const normalize=s=>s.toLowerCase().replace(/ё/g,'е').trim()
-const aliases={90:'бабочка ноги отведение',91:'болгарский присед выпады гантели',92:'жим машины ногами платформа leg press',93:'бабочка ноги приведение',40:'бабочка грудь',38:'жим на наклонной',12:'жим штанги грудь',14:'турник спина'}
+const aliases={90:'бабочка ноги отведение',91:'болгарский присед выпады гантели',92:'жим машины ногами платформа leg press',93:'бабочка ноги приведение',40:'бабочка грудь',38:'жим на наклонной',12:'жим штанги грудь',14:'турник спина',101:'брусья отжимания',102:'низкий турник австралийская тяга',103:'французские отжимания трицепс',104:'подъем ног в висе пресс',106:'выпрыжки из приседания прыжки',107:'подъем ног уголок пресс'}
 export function choicesFor(work,query,config){
  const allowed=config?new Set([...new Set(moves.map(m=>m.group))].flatMap(g=>options(g,config)).filter(m=>config.focus!==12||m.gear<0).map(m=>m.id)):null
  return moves.filter(m=>(!allowed||allowed.has(m.id))&&!work.some(x=>x.id===m.id)&&normalize(query).split(/\s+/).every(t=>normalize(m.name+' '+(aliases[m.id]||'')).includes(t)))

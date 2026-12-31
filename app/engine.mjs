@@ -1,6 +1,7 @@
+import {catalog,structuredPlan,programFor} from './programs-v2.mjs'
 import {extras,routines,required} from './training.mjs'
 export const places=['Зал','Дом','Турники','Площадка']
-export const gear=['Турник','Гантели','Скамья и штанга','Стена и мат','Кольцо','Резинка','Брусья','Нижний блок','Устойчивый стул','Баскетбольный мяч','Сведение и разведение ног','Жим ногами','Сгибание ног','Верхний блок','Грудной жим','Бабочка для груди']
+export const gear=['Турник','Гантели','Скамья и штанга','Стена и мат','Кольцо','Резинка','Брусья','Нижний блок','Устойчивый стул','Баскетбольный мяч','Сведение и разведение ног','Жим ногами','Сгибание ног','Верхний блок','Грудной жим','Бабочка для груди','Низкая перекладина']
 export const kits=[[0,1,2,5,6,7,10,11,12,13,14,15],[],[0,6],[4]]
 export const sports=['Калистеника','Силовая','Бег','Баскетбол','Бокс','Акробатика','Плавание','Велосипед','Ходьба','Восстановление','Другое']
 export const skills=[
@@ -13,7 +14,7 @@ export const skills=[
  ['Уголок L-sit','с','С прямыми руками',['Упор 15 с','Группировка 10 с','Одна нога прямая','Уголок 5 с','Уголок 15 с'],'Осваивай устойчивый упор без боли, разгружая ноги на полу. Если запястья беспокоят, пропусти упор.']
 ]
 export const defaults=[0,0,0,0,0,0,0]
-export const sessions=['Данк и сила ног','Плечи и корпус','Выход на две и корпус','Флажок и баланс','Лёгкая тренировка',...routines.map(r=>r.name)]
+export const sessions=['Данк и сила ног','Плечи и корпус','Выход на две и корпус','Флажок и баланс','Лёгкая тренировка',...routines.map(r=>r.name),...catalog.map(r=>r.name)]
 export const areas=['Кисти','Локти','Плечи','Колени','Ахиллы','Спина']
 const db=[
 ['jump','Прыжок с места','2 × 1',-1,'345','Низкий прыжок с небольшим усилием. Отдельные прыжки, тихая посадка, замри на 2 с. Отдых 90 с.','jump'],
@@ -65,7 +66,7 @@ const db=[
 ]
 for(const [i,id] of Object.entries({5:'air',7:'bridge',11:'floor',13:'floor'}))db[i][6]=id
 export const moves=db.map(([group,name,dose,gear,risk,cue,pose],id)=>({id,group,name,dose,gear,risk,cue,pose}))
-export const patterns=[['jump','legs','pull','hinge','push','calf','core'],['hand','push','legs','pull','shoulder','core'],['bar','legs','push','hinge','core','shoulder'],['core','support','legs','pull','push','calf'],['easy','mob','core'],...routines.map(r=>r.groups)]
+export const patterns=[['jump','legs','pull','hinge','push','calf','core'],['hand','push','legs','pull','shoulder','core'],['bar','legs','push','hinge','core','shoulder'],['core','support','legs','pull','push','calf'],['easy','mob','core'],...routines.map(r=>r.groups),...catalog.map(()=>[])]
 export function kneeState(rows,d){
  const recent=rows.filter(x=>!x.deleted&&x.date<=d)
  const check=recent.find(x=>x.kind==='knee'&&x.date===d)
@@ -95,7 +96,7 @@ const strengthSlots={
  6:[[14,95,57,17,18],[15,100,16,59,60],[98,16,17,58,62],[29,64,61,63],[39,41,70,69,71],[20,44,45]],
  8:[[92,3,4,36,35],[6,94,7,78],[90,93,76,75],[9,10],[20,44,45],[81,80]]
 }
-export const focusSets=(focus,move)=>focus===7?move?.group==='push':focus===6?['pull','bar'].includes(move?.group):focus===8?['legs','hinge','hips','calf'].includes(move?.group):false
+export const focusSets=(focus,move)=>[7,20].includes(focus)?move?.group==='push':[6,21].includes(focus)?['pull','bar'].includes(move?.group):[8,22,26].includes(focus)?['legs','hinge','hips','calf'].includes(move?.group):false
 export function priorSets(rows,focus){
  return rows.reduce((n,r)=>n+(r.work||[]).reduce((k,x)=>k+(x.done&&focusSets(focus,moves[x.id])?(x.sets||[]).filter(s=>s.done&&+s.n>0).length:0),0),0)
 }
@@ -111,7 +112,15 @@ export function strengthPlan(p){
  }
  return result.slice(0,p.time<=20?3:p.time<=40?5:6)
 }
+export function programDetails(p){
+ if(!programFor(p.focus))return null
+ const allowed=new Set([...new Set(moves.map(m=>m.group))].flatMap(g=>options(g,p)).map(m=>m.id))
+ return structuredPlan(p,moves,allowed)
+}
 export function plan(p){
+ if(p.stop)return []
+ const detail=programDetails(p);if(detail?.items.length)return detail.items.map(x=>x.id)
+ if(programFor(p.focus))return plan({...p,focus:4,easy:true})
  const limited=p.easy||p.pain.length||p.recent
  const focus=limited?4:required[p.focus]!=null&&!p.gear.includes(required[p.focus])?12:p.focus
  if(strengthSlots[focus])return strengthPlan(p)

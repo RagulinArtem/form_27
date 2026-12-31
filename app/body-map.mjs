@@ -4,7 +4,7 @@ export const regions=[['shoulders','Плечи'],['chest','Грудь'],['back',
 // Broad movement associations, not anatomy, medical load or isolated muscle activation.
 const groups={push:['chest','arms'],pull:['back','arms'],shoulder:['shoulders'],arms:['arms'],triceps:['arms'],legs:['thighs','hips'],hinge:['hips','thighs'],hips:['hips'],calf:['calves'],core:['core'],side:['core'],bar:['back','arms'],hand:['shoulders','arms','core'],support:['arms','core'],jump:['thighs','hips','calves']}
 // Known exceptions to movement-family grouping; historical ID stability is preserved.
-const specific={2:[],18:['back'],26:['back'],27:['back'],31:['arms','shoulders'],32:['core'],33:[],34:[],37:['chest','arms'],38:['chest','arms'],40:['chest'],42:['core','arms'],43:['core','arms'],60:['back'],66:['back','arms'],68:['core']}
+const specific={2:[],18:['back'],26:['back'],27:['back'],31:['arms','shoulders'],32:['core'],33:[],34:[],37:['chest','arms'],38:['chest','arms'],40:['chest'],42:['core','arms'],43:['core','arms'],60:['back'],66:['back','arms'],68:['core'],101:['chest','arms','shoulders'],104:['core','arms'],107:['core','arms']}
 export function moveRegions(move){return move?(specific[move.id]??groups[move.group]??[]):[]}
 export function bodyMap(rows,today,days,moves){
  if(![7,30,90].includes(days))throw new RangeError('Invalid body map period')
