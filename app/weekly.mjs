@@ -1,4 +1,4 @@
-export function weeklyReview(rows, date, target=3) {
+export function weeklyReview(rows, date, target=3, programsV2=false) {
  const validDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
  if (!validDate(date)) throw new TypeError('Invalid review date');
  const shift = (s,n)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10);
@@ -53,7 +53,7 @@ export function weeklyReview(rows, date, target=3) {
  if(familiar.length>=count&&priorWeeks.length>=4){for(const weekday of familiar){if(chosen.every(day=>Math.abs(day-weekday)>1&&Math.abs(day-weekday)<6))chosen.push(weekday);if(chosen.length===count)break;}}
  const adapted=chosen.length===count;
  if(adapted)notes.push('Предварительные дни выбраны по повторяющемуся ритму занятий за 28 дней, не по предполагаемой доступности.');
- const days=[{offset:2,label:'Силовая база'},{offset:5,label:'Плечи или турник'},{offset:6,label:'Лёгкая практика'}].slice(0,count);
+ const days=(programsV2?[{offset:1,label:'Силовая база'},{offset:3,label:'Навыки и силовая'},{offset:5,label:'Ноги и корпус'}]:[{offset:2,label:'Силовая база'},{offset:5,label:'Плечи или турник'},{offset:6,label:'Лёгкая практика'}]).slice(0,count);
  const slots=days.map((x,i)=>({date:shift(nextMonday,adapted?chosen.slice().sort((a,b)=>a-b)[i]:x.offset),label:caution?'Проверить восстановление · при необходимости отдых':x.label}));
  return {from:shift(date,-6),to:date,activities:activities.length,previousActivities:previousActivities.length,sleep,weight,previousWeight,skillChanges,caution,notes,slots,knownRpe:activities.filter(x=>finite(x.rpe,1,10)).length};
 }

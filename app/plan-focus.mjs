@@ -1,3 +1,4 @@
+import {cycleFocus,modernFocus,programFor} from './programs-v2.mjs'
 import {required} from './training.mjs'
 import {defaults,sessions,plan,moves,skills as names,priorSets} from './engine.mjs'
 import {shiftDay} from './week-plan.mjs'
@@ -33,6 +34,24 @@ export function focusPlan(rows,date,review,days,app){
  const balance=app.place===0&&!app.travel&&!upper?.priority&&gear.some(id=>[0,1,2,7,13].includes(id))
  const underused=chest===back?(seed%2===0?7:6):chest<back?7:6
  const reason=heavy?'Две тяжёлые тренировки за неделю':review.caution?'Учтены сон, дискомфорт и недавняя нагрузка':falling?'Снижение среднего веса · без прибавки объёма':practice?'Два занятия с подходами в комфортном темпе':'Базовый объём до следующей оценки'
+ if(app.programsV2){
+  let previous=last?.focus
+  const done=new Set()
+  return days.map((d,i)=>{
+   const adjacent=i>0&&d===shiftDay(days[i-1],1)
+   const light=adjacent||(reduced&&i>0)||app.travel?.mode==='road'
+   let focus=light?4:app.travel?modernFocus(app.focus??24):cycleFocus(gear,previous,days.length,done.size===0?skills:[])
+   if(!light&&!app.travel){
+    if(i===1&&balance&&!skills.some(x=>x.priority)&&Math.abs(chest-back)>=3&&!done.has(underused===7?20:21))focus=underused===7?20:21
+    for(let n=0;n<3&&done.has(focus);n++)focus=cycleFocus(gear,focus,days.length,[])
+    if(days.length>=3&&i===days.length-1&&gear.some(id=>[1,2,11].includes(id))&&!done.has(22)&&!done.has(26))focus=skills.some(x=>x.i===0&&x.priority)?26:22
+    if(focus===22&&skills.some(x=>x.i===0&&x.priority))focus=26
+   }
+   if(!light){previous=focus;done.add(focus)}
+   const goal=focus===25||focus===19?skills.find(x=>x.i!==0&&x.priority):focus===22||focus===26?skills.find(x=>x.i===0&&x.priority):null
+   return {date:d,focus,minutes:light?20:Math.min(app.time||60,reduced?40:75),target:goal?'Цель «'+names[goal.skill][0]+'» · ступень '+goal.target:'',reduced,label:sessions[focus]||sessions[4],reason:adjacent?'Два дня подряд · лёгкая практика':reason+' · чередование полных программ'}
+  })
+ }
  return days.map((d,i)=>{
   const backToBack=i>0&&d===shiftDay(days[i-1],1)
   const light=backToBack||i>=2||(reduced&&i===1)||app.travel?.mode==='road'
